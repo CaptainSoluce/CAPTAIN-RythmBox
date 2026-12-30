@@ -1,0 +1,52 @@
+<div class="cs-outil-github">
+<iframe title="CAPTAIN-Rythm : boîte à rythmes en ligne" sandbox="allow-scripts allow-downloads allow-modals allow-popups allow-popups-to-escape-sandbox allow-forms" allow="clipboard-write *; autoplay *" style="display:block;width:100%;height:900px;border:0"></iframe>
+<p hidden="hidden">CAPTAIN-Rythm n'a pas pu être chargé. Vérifiez votre connexion, puis rechargez la page.</p>
+<script>
+(function(){
+  var bloc=document.querySelector('.cs-outil-github');
+  if(!bloc || bloc.dataset.pret)return;
+  bloc.dataset.pret='1';
+  var source='https://raw.githubusercontent.com/CaptainSoluce/CAPTAIN-Rythm/main/index.html';
+  var memoire=['csbr-boite-a-rythme-v1'];
+  var cadre=bloc.querySelector('iframe'),erreur=bloc.querySelector('p');
+  window.addEventListener('message',function(e){
+    if(e.source!==cadre.contentWindow || !e.data)return;
+    var d=e.data;
+    if(d.type==='captain:hauteur'){
+      var h=Number(d.hauteur);
+      if(h>100)cadre.style.height=Math.min(h,20000)+'px';
+    }
+    if(d.type==='captain:memoire' ){
+      if(memoire.indexOf(d.cle)===-1 || typeof d.valeur!=='string' || d.valeur.length>1000000)return;
+      try{localStorage.setItem(d.cle,d.valeur)}catch(x){}
+    }
+  });
+  // Styles du site et contenu gardé par le visiteur, transmis au cadre isolé
+  function preparer(){
+    var o='\x3c',t='';
+    document.querySelectorAll('link[rel="stylesheet"]').forEach(function(l){
+      if(l.href.indexOf(location.origin+'/')===0)t+=o+'link rel="stylesheet" href="'+l.href.replace(/"/g,'%22')+'">';
+    });
+    t+=o+'style>html,body{height:auto!important;min-height:0!important;background:transparent!important}'+o+'/style>';
+    if(memoire.length){
+      var v={};
+      memoire.forEach(function(c){try{var x=localStorage.getItem(c);if(x!==null)v[c]=x}catch(z){}});
+      t+=o+'script>(function(){var v='+JSON.stringify(v).replace(/\x3c/g,'\\u003c')+';'+
+        'Object.defineProperty(window,"localStorage",{value:{getItem:function(c){return c in v?v[c]:null},'+
+        'setItem:function(c,x){v[c]=String(x);parent.postMessage({type:"captain:memoire",cle:c,valeur:v[c]},"*")},'+
+        'removeItem:function(c){delete v[c]}}})})();'+o+'/script>';
+    }
+    return t;
+  }
+  fetch(source,{credentials:'omit',referrerPolicy:'no-referrer'}).then(function(r){
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    return r.text();
+  }).then(function(code){
+    var fin='\x3c/head>';
+    cadre.srcdoc=code.replace(fin,function(){return preparer()+fin});
+  }).catch(function(){
+    cadre.style.display='none';erreur.hidden=false;
+  });
+})();
+</script>
+</div>

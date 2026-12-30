@@ -1,0 +1,994 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CAPTAIN-Rythm : boîte à rythmes en ligne</title>
+<meta name="description" content="Compose des rythmes dans le navigateur : tempo, volume, accents, muet et solo, avec enregistrement en CSV.">
+<link rel="canonical" href="https://www.captainsoluce.fr/captain-rythm">
+<style>
+:where(*,*::before,*::after){box-sizing:border-box}
+html,body{margin:0;padding:0;background:transparent}
+:where(body){font-family:Roboto,system-ui,-apple-system,"Segoe UI",Arial,sans-serif;font-size:17px;line-height:1.5;color:#212529}
+:where(button,input,select,textarea){font:inherit}
+:where(p){margin:0 0 16px}
+:where(.btn){display:inline-block;padding:7.2px 21.6px;border:1px solid transparent;border-radius:10px;cursor:pointer;text-decoration:none;color:inherit;background:none}
+:where(.btn-primary){background:#da2525;border-color:#da2525;color:#fff}
+:where(.btn-secondary){background:#001a39;border-color:#001a39;color:#fff}
+:where(.btn-outline-secondary){border-color:#001a39;color:#001a39}
+:where(.btn-sm){padding:4px 10px;font-size:14px}
+:where(.form-control,.form-select){display:block;width:100%;padding:6px 12px;border:0;border-radius:6.4px;background:#f0f0f0;color:#212529;font-size:16px}
+:where(.form-range){width:100%}
+#outil{display:flow-root;text-align:center}
+</style>
+</head>
+<body>
+<div id="outil">
+<div class="csbr" data-csbr="">
+<style>
+.csbr{--bg:#14171c;--panel:#1d2128;--line:#2e353f;--txt:#e8ecf1;--mut:#8f9aa8;--acc:#ff8a1f;--on:#3fb6ff;
+  text-align:left;font:13px/1.3 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--txt);
+  background:var(--bg);border-radius:14px;padding:14px;max-width:100%;box-sizing:border-box}
+.csbr *{box-sizing:border-box}
+.csbr button,.csbr select,.csbr input{font:inherit;color:inherit;margin:0}
+.csbr-top{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-bottom:12px}
+.csbr-title{font-weight:800;font-size:16px;margin-right:auto}
+.csbr-btn{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 10px;cursor:pointer}
+.csbr-btn:hover:not(:disabled){border-color:var(--mut)}
+.csbr-btn:disabled{opacity:.4;cursor:not-allowed}
+.csbr-play{background:var(--acc);border-color:var(--acc);color:#111;font-weight:700;min-width:96px}
+.csbr-play.is-on{background:#e5484d;border-color:#e5484d;color:#fff}
+.csbr-field{display:flex;align-items:center;gap:6px;color:var(--mut)}
+.csbr-field input[type=number]{width:64px;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:4px 6px}
+.csbr-field input[type=range]{width:90px;accent-color:var(--acc)}
+.csbr-status{color:var(--mut);font-size:12px;min-height:16px;margin:-4px 0 8px}
+.csbr-tracks{display:flex;gap:10px;overflow-x:auto;padding-bottom:10px;align-items:flex-start}
+.csbr-trk{flex:0 0 auto;width:250px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px}
+.csbr-trk.is-muted{opacity:.45}
+.csbr-head{display:flex;gap:4px;align-items:center;margin-bottom:8px}
+.csbr-num{font-weight:700;color:var(--acc);margin-right:auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.csbr-mini{background:transparent;border:1px solid var(--line);border-radius:6px;min-width:26px;height:24px;cursor:pointer;padding:0 4px;font-size:11px;line-height:1}
+.csbr-mini:hover{border-color:var(--mut)}
+.csbr-mini.is-on{background:var(--on);border-color:var(--on);color:#111}
+.csbr-body{display:flex;gap:8px}
+.csbr-steps{display:flex;flex-direction:column;gap:4px;padding-top:1px}
+.csbr-step{width:40px;height:26px;border-radius:5px;border:1px solid #3a434e;background:#262c34;cursor:pointer;padding:0;font-size:9px;color:#6d7783}
+.csbr-step.g{background:#2f3640}
+.csbr-step.s1{background:var(--on);border-color:var(--on);color:#0b2233}
+.csbr-step.s2{background:var(--acc);border-color:var(--acc);color:#2b1500}
+.csbr-step.is-out{opacity:.22}
+.csbr-step.is-play{outline:2px solid #fff;outline-offset:1px}
+.csbr-params{display:flex;flex-direction:column;gap:1px;flex:1;min-width:0}
+.csbr-p{display:grid;grid-template-columns:78px 1fr;align-items:center;gap:6px;height:23px}
+.csbr-p input{width:100%;accent-color:var(--acc);height:14px}
+.csbr-p span{font-size:11px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.csbr-p b{color:var(--txt);font-weight:600}
+.csbr-foot{margin-top:8px;border-top:1px solid var(--line);padding-top:8px}
+.csbr-foot label{display:block;font-size:11px;color:var(--mut);margin-bottom:4px}
+.csbr-foot select{width:100%;background:#262c34;border:1px solid var(--line);border-radius:6px;padding:5px}
+.csbr-add{flex:0 0 auto;width:120px;min-height:120px;border:2px dashed var(--line);border-radius:12px;background:transparent;color:var(--mut);cursor:pointer;font-weight:600}
+.csbr-add:hover:not(:disabled){border-color:var(--acc);color:var(--acc)}
+.csbr-add:disabled{opacity:.35;cursor:not-allowed}
+.csbr-loops{max-width:260px;background:#262c34}
+.csbr-loops optgroup{font-weight:700}
+.csbr-help{color:var(--mut);font-size:12px;margin-top:6px}
+.csbr-help i{display:inline-block;width:10px;height:10px;border-radius:2px;vertical-align:-1px;margin:0 3px}
+</style>
+
+  <div class="csbr-top">
+    <div class="csbr-title">Boîte à rythme</div>
+    <button type="button" class="csbr-btn csbr-play" data-act="play">▶ Lecture</button>
+    <label class="csbr-field">Tempo <input type="number" min="40" max="240" step="1" data-g="bpm"/> BPM</label>
+    <label class="csbr-field">Volume <input type="range" min="0" max="100" data-g="master"/></label>
+    <span class="csbr-field" data-info="count"></span>
+    <button type="button" class="csbr-btn" data-act="clear" title="Éteint tous les pas, garde les réglages">Effacer les pas</button>
+    <button type="button" class="csbr-btn" data-act="demo" title="Revient aux 8 voies et au rythme d&#39;exemple">Rythme d'exemple</button>
+    <select class="csbr-btn csbr-loops" data-act="loops" aria-label="Boucles prêtes" title="100 boucles : 10 styles × 10 boucles. Change le tempo et les voies."></select>
+    <button type="button" class="csbr-btn" data-act="undo" hidden="" title="Revenir au rythme d&#39;avant le chargement de la boucle">↶ Annuler</button>
+    <button type="button" class="csbr-btn" data-act="export" title="Télécharge le rythme dans un fichier CSV (Excel, LibreOffice ou éditeur de texte)">Enregistrer (CSV)</button>
+    <button type="button" class="csbr-btn" data-act="import" title="Charge un fichier .csv, .txt ou .json enregistré par cette boîte à rythme">Charger un fichier</button>
+    <input type="file" accept=".csv,.txt,.json,text/csv,text/plain,application/json" data-act="file" hidden=""/>
+  </div>
+  <div class="csbr-status" aria-live="polite"></div>
+  <div class="csbr-tracks"></div>
+  <div class="csbr-help">
+    Clic sur un pas : <i style="background:#3fb6ff"></i>actif → <i style="background:#ff8a1f"></i>accentué → éteint.
+    M = muet, S = solo, ♪ = écouter le son. Survolez un réglage pour voir son rôle.
+  </div>
+
+<script>
+(function () {
+  "use strict";
+  // L'éditeur Odoo peut réinjecter le bloc : on n'initialise chaque instance qu'une fois.
+  var here = document.currentScript && document.currentScript.closest("[data-csbr]");
+  var roots = here ? [here] : Array.prototype.slice.call(document.querySelectorAll("[data-csbr]"));
+  roots.forEach(function (root) {
+    if (root.dataset.init) return;
+    root.dataset.init = "1";
+    init(root);
+  });
+
+  function init(root) {
+    var MAX = 20, STEPS = 16, KEY = "csbr-boite-a-rythme-v1";
+    var $ = function (s) { return root.querySelector(s); };
+    var status = function (t) { $(".csbr-status").textContent = t || ""; };
+
+    /* ---------- Sons disponibles (zone de sélection d'un son) ---------- */
+    // Familles, dans l'ordre d'affichage de la liste.
+    var GROUPS = { b: "Grosses caisses et basses", s: "Caisses claires et claps", c: "Charlestons et cymbales",
+                   p: "Percussions", t: "Toms et peaux", x: "Synthés et effets" };
+    var VOICES = {
+      kick:    { g: "b", nom: "Grosse caisse",          dec: 0.45 },
+      kick909: { g: "b", nom: "Grosse caisse 909",      dec: 0.35 },
+      sub:     { g: "b", nom: "Sub kick",               dec: 0.80 },
+      bass:    { g: "b", nom: "Basse 808",              dec: 0.90 },
+      acid:    { g: "b", nom: "Basse acide",            dec: 0.25 },
+      snare:   { g: "s", nom: "Caisse claire",          dec: 0.22 },
+      snare909:{ g: "s", nom: "Caisse claire 909",      dec: 0.18 },
+      clap:    { g: "s", nom: "Clap",                   dec: 0.25 },
+      snap:    { g: "s", nom: "Claquement de doigts",   dec: 0.06 },
+      rim:     { g: "s", nom: "Rimshot",                dec: 0.05 },
+      hatc:    { g: "c", nom: "Charleston fermé",       dec: 0.05 },
+      hato:    { g: "c", nom: "Charleston ouvert",      dec: 0.35 },
+      ride:    { g: "c", nom: "Ride",                   dec: 0.90 },
+      crash:   { g: "c", nom: "Crash",                  dec: 1.40 },
+      splash:  { g: "c", nom: "Splash",                 dec: 0.60 },
+      china:   { g: "c", nom: "China",                  dec: 1.00 },
+      gong:    { g: "c", nom: "Gong",                   dec: 3.00 },
+      cow:     { g: "p", nom: "Cloche (cowbell)",       dec: 0.25 },
+      agogo:   { g: "p", nom: "Agogo",                  dec: 0.30 },
+      clave:   { g: "p", nom: "Claves",                 dec: 0.06 },
+      wood:    { g: "p", nom: "Wood-block",             dec: 0.08 },
+      tri:     { g: "p", nom: "Triangle",               dec: 1.20 },
+      tamb:    { g: "p", nom: "Tambourin",              dec: 0.20 },
+      mara:    { g: "p", nom: "Maracas",                dec: 0.05 },
+      guiro:   { g: "p", nom: "Güiro",                  dec: 0.25 },
+      tomb:    { g: "t", nom: "Tom basse",              dec: 0.40 },
+      tomh:    { g: "t", nom: "Tom aigu",               dec: 0.30 },
+      conga:   { g: "t", nom: "Conga",                  dec: 0.18 },
+      bongob:  { g: "t", nom: "Bongo grave",            dec: 0.14 },
+      bongoh:  { g: "t", nom: "Bongo aigu",             dec: 0.10 },
+      timbale: { g: "t", nom: "Timbale",                dec: 0.35 },
+      zap:     { g: "x", nom: "Laser",                  dec: 0.15 },
+      blip:    { g: "x", nom: "Blip",                   dec: 0.06 },
+      pluck:   { g: "x", nom: "Pluck",                  dec: 0.30 },
+      stab:    { g: "x", nom: "Accord (stab)",          dec: 0.35 },
+      bell:    { g: "x", nom: "Cloche FM",              dec: 1.20 },
+      riser:   { g: "x", nom: "Montée de bruit",        dec: 1.00 }
+    };
+
+    /* ---------- Réglages, dans l'ordre du croquis (haut → bas) ---------- */
+    var RATES = [0.5, 1, 1.5, 2];
+    var pct = function (v) { return v + " %"; };
+    var cutHz = function (v) { return 80 * Math.pow(18000 / 80, v / 100); };
+    var decMul = function (v) { return Math.pow(10, (v - 50) / 50); };
+    var PARAMS = [
+      { k: "fx3",   l: "Répétition",         min: 0,    max: 3,   d: 0,   f: function (v) { return v ? "×" + (v + 1) : "off"; }, h: "Répétition : rejoue le son 2 à 4 fois dans le même pas (ratchet)" },
+      { k: "fx2",   l: "Anneau",         min: 0,    max: 100, d: 0,   f: pct, h: "Anneau (modulation en anneau) : timbre métallique, robotique" },
+      { k: "fx1",   l: "Bitcrush",         min: 0,    max: 100, d: 0,   f: pct, h: "Bitcrush : réduit la résolution, son « 8 bits »" },
+      { k: "len",   l: "Longueur",    min: 1,    max: 16,  d: 16,  f: function (v) { return v + " pas"; }, h: "Nombre de pas joués par la voie (en dessous de 16 : polyrythmie)" },
+      { k: "val",   l: "Value",       min: 0,    max: 100, d: 100, f: pct, h: "Value – Probabilité qu'un pas actif soit joué (100 % = toujours)" },
+      { k: "swing", l: "Swing",       min: 0,    max: 75,  d: 0,   f: pct, h: "Retarde les pas pairs pour un groove « chaloupé »" },
+      { k: "rate",  l: "Tempo",       min: 0,    max: 3,   d: 1,   f: function (v) { return ["×½", "×1", "×1,5", "×2"][v]; }, h: "Vitesse de cette voie par rapport au tempo général" },
+      { k: "send",  l: "Send",        min: 0,    max: 100, d: 60,  f: pct, h: "Quantité totale envoyée vers Echo, Delay et Reverb" },
+      { k: "drive", l: "Drive",       min: 0,    max: 100, d: 0,   f: pct, h: "Saturation" },
+      { k: "res",   l: "Résonance",   min: 0,    max: 100, d: 5,   f: pct, h: "Résonance du filtre (accentue la fréquence de coupure)" },
+      { k: "cut",   l: "Cutoff",      min: 0,    max: 100, d: 100, f: function (v) { var h = cutHz(v); return h >= 1000 ? (h / 1000).toFixed(1) + " kHz" : Math.round(h) + " Hz"; }, h: "Fréquence de coupure du filtre passe-bas" },
+      { k: "acc",   l: "Accent",      min: 0,    max: 100, d: 50,  f: pct, h: "Volume supplémentaire des pas accentués (orange)" },
+      { k: "pan",   l: "Panoramique", min: -100, max: 100, d: 0,   f: function (v) { return v ? (v < 0 ? "G" : "D") + Math.abs(v) : "C"; }, h: "Position gauche / droite" },
+      { k: "snap",  l: "Snappy",      min: 0,    max: 100, d: 50,  f: pct, h: "Part de bruit et de claquement dans le son" },
+      { k: "att",   l: "Attack",      min: 0,    max: 100, d: 0,   f: function (v) { return v + " ms"; }, h: "Temps de montée du son" },
+      { k: "dec",   l: "Decay",       min: 0,    max: 100, d: 50,  f: function (v) { return "×" + decMul(v).toFixed(2); }, h: "Durée de l'extinction du son" },
+      { k: "tune",  l: "Tune",        min: -24,  max: 24,  d: 0,   f: function (v) { return (v > 0 ? "+" : "") + v + " dt"; }, h: "Hauteur, en demi-tons" },
+      { k: "echo",  l: "Echo",        min: 0,    max: 100, d: 0,   f: pct, h: "Écho court (slapback)" },
+      { k: "rev",   l: "Reverb",      min: 0,    max: 100, d: 0,   f: pct, h: "Réverbération" },
+      { k: "dly",   l: "Delay",       min: 0,    max: 100, d: 0,   f: pct, h: "Délai calé sur le tempo (croche pointée)" },
+      { k: "vol",   l: "Volume",      min: 0,    max: 100, d: 80,  f: pct, h: "Volume de la voie" }
+    ];
+
+    /* ---------- Boucles prêtes : 10 styles × 10 boucles ----------
+       Chaque boucle : [nom, BPM, swing, voies]. Une voie : [son, pas, réglages].
+       Pas : X = accentué, x = actif, . = éteint. Les réglages absents
+       gardent leur valeur par défaut. Les noms sont descriptifs : ce sont des
+       motifs typiques du style, pas des reprises de morceaux existants. */
+    var F = "X...X...X...X...", O = "..x...x...x...x.", H8 = "x.x.x.x.x.x.x.x.", H16 = "xxxxxxxxxxxxxxxx", S24 = "....X.......X...";
+    var GK = { drive: 95, tune: -2, dec: 55, vol: 85 }; // grosse caisse gabber très saturée
+    var LOOPS = [
+      { s: "Dub / Reggae", r: "65–90", l: [
+        ["One drop", 72, 10, [["kick", "........X.......", { dec: 65 }], ["rim", "........X.......", { echo: 35, rev: 20 }], ["hatc", O, { vol: 50 }], ["stab", "....x.......x...", { dly: 35, rev: 25, cut: 70, vol: 60 }], ["sub", "X.....x...x.....", { dec: 60 }], ["bass", "...x.......x..x.", { tune: 7, dec: 35, vol: 60 }]]],
+        ["Rockers", 78, 10, [["kick", F, { dec: 55 }], ["rim", S24, { echo: 30 }], ["hatc", H8, { vol: 50 }], ["hato", "..............x.", { vol: 40 }], ["stab", O, { dly: 30, cut: 65, vol: 55 }], ["sub", "X..x..x...X.x...", { dec: 55 }]]],
+        ["Steppers", 84, 0, [["kick", F, { dec: 50 }], ["rim", "........X.......", { echo: 40, rev: 20 }], ["hato", O, { vol: 45 }], ["mara", H16, { vol: 35 }], ["stab", O, { dly: 40, cut: 60, vol: 50 }], ["sub", "X.x.X.x.X.x.X.x.", { dec: 35 }]]],
+        ["Dub écho", 70, 25, [["kick", "........X.......", { dec: 70 }], ["snare", "........X.......", { rev: 60, dly: 50, echo: 30 }], ["hatc", H8, { vol: 45, dly: 20 }], ["bell", "......x.........", { dly: 75, rev: 40, vol: 45 }], ["sub", "X......x..X.....", { dec: 70 }]]],
+        ["Rub-a-dub", 80, 15, [["kick", "X.....x.X.......", {}], ["snare", "....x.......x...", { rev: 20, vol: 70 }], ["hatc", "x.xxx.xxx.xxx.xx", { vol: 40 }], ["stab", O, { dly: 25, cut: 70, vol: 55 }], ["bass", "X..x..x.X...x...", { dec: 40 }]]],
+        ["Nyabinghi", 66, 0, [["tomb", "X.......X.......", { dec: 60, rev: 25 }], ["conga", "x..x..x.x..x..x.", { rev: 15 }], ["bongoh", O, { vol: 60 }], ["mara", H8, { vol: 45 }], ["clave", S24, { vol: 50, echo: 30 }]]],
+        ["Basse en avant", 75, 10, [["kick", "X.......x.......", {}], ["rim", "........X.......", { echo: 30 }], ["hatc", O, { vol: 45 }], ["sub", "X..x..x...X.x...", { dec: 65, vol: 90 }], ["bass", "....x......x....", { tune: 5, dec: 40, vol: 65 }]]],
+        ["Skank et delay", 86, 0, [["kick", "X.......X.......", {}], ["snare909", S24, { rev: 30 }], ["hatc", H8, { vol: 45 }], ["stab", "..X...X...X...X.", { dly: 50, cut: 70, vol: 55 }], ["pluck", "..x.......x.....", { tune: 7, dly: 60, vol: 45 }], ["sub", "X...X.x.X...X...", { dec: 45 }]]],
+        ["Roots militant", 82, 5, [["kick", F, {}], ["snare", "........X.......", { rev: 25 }], ["snare", "..............xx", { vol: 40 }], ["hatc", "x.x.x.x.x.x.x.xx", { vol: 45 }], ["tomh", "............x.x.", { vol: 60 }], ["stab", O, { dly: 30, cut: 65, vol: 50 }]]],
+        ["Dub spatial", 68, 20, [["kick", "X..........x....", { dec: 75 }], ["rim", "........X.......", { echo: 70, rev: 50 }], ["hato", "..x.......x.....", { rev: 40, vol: 40 }], ["bell", "..x.....x.......", { dly: 80, rev: 50, vol: 40 }], ["riser", "x...............", { dec: 85, vol: 40, rev: 30 }], ["sub", "X.......X..x....", { dec: 75 }]]]
+      ] },
+      { s: "Trip-hop", r: "75–95", l: [
+        ["Bristol nocturne", 80, 30, [["kick", "X.....x...X.....", { dec: 60 }], ["snare", S24, { rev: 35, fx1: 20 }], ["hatc", H8, { vol: 45 }], ["sub", "X.........X.....", { dec: 70 }], ["bell", "...........x....", { dly: 60, rev: 50, vol: 35 }]]],
+        ["Pluie lourde", 76, 20, [["kick", "X......xX.......", { dec: 65, drive: 20 }], ["snare", "....X.......X..x", { rev: 40 }], ["hato", O, { vol: 40 }], ["stab", "X...............", { dec: 95, cut: 40, rev: 50, vol: 50, tune: -3 }], ["mara", H16, { vol: 25 }]]],
+        ["Cinéma noir", 85, 15, [["kick", "X..X......X.....", {}], ["snare909", S24, { fx1: 35, rev: 30 }], ["ride", H8, { vol: 40 }], ["pluck", "X.....x.........", { tune: -5, dly: 45, rev: 30, vol: 55 }], ["sub", "X..X......X.....", { dec: 55 }]]],
+        ["Break ralenti", 90, 20, [["kick", "X.X.......X..X..", { drive: 25 }], ["snare", "....X..x.x..X...", { rev: 20 }], ["hatc", H16, { vol: 40 }], ["tamb", S24, { vol: 45 }]]],
+        ["Brume", 78, 25, [["kick", "X.......X..X....", { dec: 70 }], ["rim", S24, { rev: 40 }], ["tri", ".........x......", { rev: 60, vol: 40 }], ["hatc", H8, { vol: 35, cut: 70 }], ["sub", "X.......X..X....", { dec: 80 }]]],
+        ["Soul brisée", 88, 35, [["kick", "X......X..X.....", {}], ["snare", S24, { rev: 25, fx1: 15 }], ["hatc", "x.xxx.x.x.xxx.x.", { vol: 45 }], ["tamb", S24, { vol: 40 }], ["stab", "X.......x.......", { tune: 2, cut: 55, rev: 35, vol: 45 }]]],
+        ["Scratch et poussière", 82, 25, [["kick", "X.....xX..X.....", { fx1: 30 }], ["snare", S24, { fx1: 30, rev: 20 }], ["zap", "..........x..x..", { fx1: 50, vol: 45, tune: -7 }], ["hatc", H8, { vol: 40, fx1: 40 }]]],
+        ["Basse sous-marine", 75, 20, [["kick", "X.........X.....", { dec: 70 }], ["snare", S24, { rev: 45 }], ["sub", "X..x......X..x..", { dec: 75, vol: 90 }], ["bell", "......x.......x.", { dly: 60, vol: 30, tune: -12 }], ["hatc", O, { vol: 35 }]]],
+        ["Mesure boiteuse", 84, 15, [["kick", "X.......x.......", { len: 12 }], ["snare", "....X...........", { len: 12, rev: 30 }], ["hatc", "x.x.x.x.x.x.....", { len: 12, vol: 40 }], ["ride", "x...x...x...x...", { vol: 30 }]]],
+        ["Velours downtempo", 92, 25, [["kick", "X...x.....X.....", {}], ["snap", S24, { rev: 30 }], ["hatc", H8, { vol: 40 }], ["conga", "..x...x.x.....x.", { vol: 55 }], ["pluck", "x.......x..x....", { tune: 3, dly: 40, vol: 40, cut: 60 }]]]
+      ] },
+      { s: "Hip-hop (Boom Bap)", r: "85–100", l: [
+        ["Boom bap classique", 90, 35, [["kick", "X.....x...X.....", { drive: 15 }], ["snare", S24, { rev: 15 }], ["hatc", H8, { vol: 50 }]]],
+        ["Kick décalé", 93, 35, [["kick", "X......X..X..x..", {}], ["snare", S24, {}], ["hatc", "x.x.x.xxx.x.x.x.", { vol: 45 }]]],
+        ["Âge d'or", 95, 30, [["kick", "X..x....X.x.....", {}], ["snare", S24, { rev: 15 }], ["tamb", S24, { vol: 40 }], ["hatc", H8, { vol: 45 }], ["hato", "..............x.", { vol: 40 }]]],
+        ["Caisse paresseuse", 88, 55, [["kick", "X.......X.X.....", {}], ["snare", S24, { rev: 20 }], ["hatc", H16, { vol: 35 }]]],
+        ["Côte est", 92, 35, [["kick", "X.x.......x..x..", {}], ["snare", S24, {}], ["rim", "...x.........x..", { vol: 45 }], ["hatc", H8, { vol: 45 }]]],
+        ["Notes fantômes", 96, 30, [["kick", "X.....x...X..x..", {}], ["snare", S24, {}], ["snare", "..x....x.x....x.", { vol: 30 }], ["hatc", H8, { vol: 45 }]]],
+        ["Lo-fi", 85, 50, [["kick", "X......xX.......", { fx1: 35, cut: 70 }], ["snare", S24, { fx1: 35, cut: 65, rev: 20 }], ["hatc", H8, { fx1: 40, cut: 60, vol: 40 }], ["stab", "X.......X.......", { tune: -2, cut: 35, vol: 40, fx1: 30 }]]],
+        ["Cuivres coupés", 98, 30, [["kick", "X.....x...X.x...", {}], ["snare", S24, {}], ["stab", "X.....X.........", { tune: 3, cut: 85, vol: 45, rev: 20 }], ["hatc", H8, { vol: 45 }]]],
+        ["Rimshot jazz", 87, 50, [["kick", "X.........X.....", {}], ["rim", S24, {}], ["ride", "x...x.x.x...x.x.", { vol: 45 }], ["hatc", S24, { vol: 40 }]]],
+        ["808 boom", 100, 25, [["kick", "X.....X...X.....", {}], ["clap", S24, { rev: 15 }], ["bass", "X.....X...X..x..", { dec: 70 }], ["hatc", H8, { vol: 45 }], ["hatc", "..............xx", { vol: 35 }]]]
+      ] },
+      { s: "Funk", r: "95–115", l: [
+        ["Groove syncopé", 100, 10, [["kick", "X.X.......X..X..", {}], ["snare", "....X..x.x..X..x", {}], ["hatc", "XxxxXxxxXxxxXxxx", { vol: 45, acc: 60 }], ["hato", "......x.........", { vol: 40 }]]],
+        ["Charleston précis", 105, 0, [["kick", "X......X..X.....", {}], ["snare", S24, {}], ["hatc", "XxXxXxXxXxXxXxXx", { vol: 50, dec: 35 }], ["hato", "..............x.", { vol: 45 }]]],
+        ["Fantômes et accents", 110, 10, [["kick", "X..X..X...X.....", {}], ["snare", S24, {}], ["snare", ".......x..x...x.", { vol: 30 }], ["hatc", H16, { vol: 40 }]]],
+        ["Sur le un", 102, 5, [["kick", "X.........X..X..", { acc: 70 }], ["snare", S24, {}], ["cow", "X.....x.....x...", { vol: 45 }], ["hatc", H8, { vol: 50 }]]],
+        ["Slap", 108, 5, [["kick", "X......X..X.....", {}], ["snare", S24, {}], ["hatc", H16, { vol: 40 }], ["bass", "X..X..x.X.x.....", { dec: 30, snap: 80 }], ["bass", ".....x.......x..", { tune: 12, dec: 20, snap: 90, vol: 60 }]]],
+        ["Clavinet", 98, 15, [["kick", "X......X.X......", {}], ["snare", S24, {}], ["hatc", H8, { vol: 45 }], ["pluck", "x.xx.x.x.xx.x.x.", { dec: 25, cut: 75, vol: 45 }], ["pluck", "...x.......x....", { tune: 5, dec: 25, vol: 40 }]]],
+        ["Section de cuivres", 112, 5, [["kick", "X.X...X...X.....", {}], ["snare", S24, {}], ["hatc", H16, { vol: 40 }], ["stab", "....X..X......X.", { tune: 5, cut: 90, vol: 45, dec: 30 }]]],
+        ["Second line", 98, 30, [["kick", "X......X..X.....", {}], ["snare", "X.xx.xX.x.xx.x.x", { vol: 55 }], ["tamb", H8, { vol: 40 }], ["cow", "x..x..x...x.x...", { vol: 35 }]]],
+        ["Funk percussif", 106, 10, [["kick", "X......X..X.....", {}], ["snare", S24, {}], ["conga", "x..x.x..x..x.x..", {}], ["bongoh", "..x...x...x.x.x.", { vol: 55 }], ["cow", "X.......X.......", { vol: 40 }], ["hatc", H16, { vol: 35 }]]],
+        ["Funk rapide", 115, 0, [["kick", "X.X...X..XX.....", {}], ["snare", S24, {}], ["hatc", H16, { vol: 45 }], ["hato", "......x.......x.", { vol: 40 }]]]
+      ] },
+      { s: "Disco / House", r: "115–128", l: [
+        ["Disco classique", 118, 0, [["kick", F, {}], ["clap", S24, { rev: 20 }], ["hatc", H16, { vol: 35 }], ["hato", O, { vol: 50 }], ["tamb", S24, { vol: 35 }], ["bass", F, { dec: 20 }], ["bass", O, { tune: 12, dec: 15, vol: 55 }]]],
+        ["Chicago", 124, 0, [["kick909", F, {}], ["clap", S24, {}], ["hato", O, { vol: 45 }], ["hatc", H8, { vol: 30 }], ["cow", "..x.......x.....", { vol: 35 }]]],
+        ["Garage", 122, 30, [["kick909", F, {}], ["clap", S24, { rev: 20 }], ["hatc", "x.xxx.xxx.xxx.xx", { vol: 40 }], ["rim", "...x..x....x..x.", { vol: 45 }]]],
+        ["Deep house", 120, 15, [["kick", F, { dec: 65 }], ["rim", "...x..x....x..x.", { vol: 45, rev: 25 }], ["hato", O, { vol: 40 }], ["stab", "..X.....X..x....", { tune: -3, cut: 45, rev: 35, dly: 20, vol: 45 }], ["sub", "X.....x...X.....", { dec: 60 }]]],
+        ["Basse octave", 116, 0, [["kick", F, {}], ["snare909", S24, {}], ["hato", O, { vol: 45 }], ["bass", F, { dec: 20 }], ["bass", O, { tune: 12, dec: 15, vol: 55 }]]],
+        ["Piano house", 126, 0, [["kick909", F, {}], ["clap", S24, {}], ["hato", O, { vol: 45 }], ["stab", "X..X..X...X..X..", { tune: 5, cut: 95, dec: 25, vol: 40, rev: 20 }]]],
+        ["Afro house", 122, 10, [["kick", F, {}], ["clave", "X..x..x...x.x...", { vol: 50 }], ["conga", "..x.x..x..x.x..x", {}], ["bongoh", "x...x.x.x...x.x.", { vol: 50 }], ["agogo", "X.....x...X.....", { vol: 40 }], ["mara", H16, { vol: 30 }]]],
+        ["Touche française", 124, 0, [["kick909", F, {}], ["clap", S24, {}], ["hato", O, { vol: 45 }], ["stab", "x.x..x.x.x..x.x.", { cut: 35, res: 60, vol: 45, tune: 2 }], ["bass", "X..x..x.X..x..x.", { cut: 50, dec: 25 }]]],
+        ["Tribal", 125, 5, [["kick909", F, {}], ["tomb", "..x....x..x....x", { vol: 60 }], ["tomh", ".x...x...x...x..", { vol: 55 }], ["hatc", H16, { vol: 35 }], ["rim", S24, { vol: 50 }]]],
+        ["Jackin", 128, 20, [["kick909", F, {}], ["clap", S24, {}], ["hatc", "x.xxx.xxx.xxx.xx", { vol: 40 }], ["cow", "..x..x....x..x..", { vol: 35 }], ["bass", "X..xX..xX..xX..x", { dec: 20 }]]]
+      ] },
+      { s: "Electro (Detroit / 80s)", r: "120–135", l: [
+        ["Robot 808", 126, 0, [["kick", "X.....X...X.....", { dec: 55 }], ["clap", S24, {}], ["hatc", H8, { vol: 45 }], ["cow", "......x.......x.", { vol: 35 }]]],
+        ["Électro sec", 130, 0, [["kick", "X..X..X...X.X...", { dec: 35 }], ["snare909", S24, {}], ["hatc", H16, { vol: 35, dec: 30 }], ["zap", "...........x....", { vol: 40 }]]],
+        ["Breakdance", 128, 10, [["kick", "X.....X..X......", {}], ["clap", S24, {}], ["tomb", "..........x..x..", { vol: 55 }], ["tomh", "...........x..x.", { vol: 50 }], ["hatc", H8, { vol: 45 }]]],
+        ["Cloches de Detroit", 124, 0, [["kick", F, {}], ["clap", S24, {}], ["cow", "x.x..x.x..x.x..x", { vol: 35, tune: -2 }], ["bell", "x.....x.....x...", { vol: 30, dly: 30 }], ["hatc", O, { vol: 40 }]]],
+        ["Saccadé", 132, 0, [["kick", "X.X...X...X.X...", {}], ["snare909", S24, {}], ["hatc", H8, { fx3: 1, val: 75, vol: 40 }], ["blip", "..x...x...x.x...", { vol: 35, tune: -5 }]]],
+        ["Rim mécanique", 122, 0, [["kick", "X......X..X.....", {}], ["clap", S24, {}], ["rim", "x..x..x..x..x.x.", { vol: 50 }], ["clave", "..x.......x.....", { vol: 40 }]]],
+        ["Basse électro", 127, 0, [["kick", "X.....X...X.....", {}], ["clap", S24, {}], ["hatc", H16, { vol: 35 }], ["bass", "X.....X...X.X...", { dec: 40, drive: 30 }], ["bass", "...x.......x....", { tune: 7, dec: 20, vol: 60 }]]],
+        ["Laser funk", 125, 10, [["kick", "X......X..X.....", {}], ["snare909", S24, {}], ["hatc", H8, { vol: 45 }], ["zap", ".......x.......x", { vol: 40 }], ["blip", "x...x.....x.....", { tune: 12, vol: 30, dly: 30 }]]],
+        ["Miami bass", 130, 0, [["kick", "X......X..X.....", { dec: 85 }], ["clap", S24, {}], ["hatc", H16, { vol: 35 }], ["bass", "X......X..X.....", { dec: 90, vol: 85 }]]],
+        ["Électro froid", 135, 0, [["kick", "X...X...X..X.X..", {}], ["snare909", S24, {}], ["hatc", H16, { fx2: 50, vol: 35 }], ["bell", "..x.......x.....", { fx2: 30, vol: 30 }]]]
+      ] },
+      { s: "Breakbeat / Jungle", r: "125–145", l: [
+        ["Break 2-step", 130, 10, [["kick", "X.........X.....", {}], ["snare", S24, {}], ["hatc", H8, { vol: 45 }]]],
+        ["Break découpé", 140, 10, [["kick", "X.X.......XX....", {}], ["snare", "....X..x.x..X..x", { rev: 10 }], ["ride", H8, { vol: 40 }]]],
+        ["Jungle", 145, 5, [["kick", "X.........X.....", {}], ["snare", "....X..x.x.xX...", {}], ["hatc", H16, { vol: 30 }], ["sub", "X.......X..x....", { dec: 80 }]]],
+        ["Big beat", 128, 10, [["kick", "X.X...X...X.....", { drive: 40 }], ["snare", S24, { drive: 35, rev: 20 }], ["hato", O, { vol: 40 }], ["tamb", H8, { vol: 30 }]]],
+        ["Roulements de caisse", 138, 5, [["kick", "X.........X.....", {}], ["snare", S24, {}], ["snare", "...........x..x.", { fx3: 2, vol: 40 }], ["hatc", H8, { vol: 40 }]]],
+        ["Ragga jungle", 142, 5, [["kick", "X.........X.....", {}], ["snare", "....X..x.x..X...", {}], ["stab", O, { dly: 45, cut: 65, vol: 40 }], ["sub", "X.....x...X.....", { dec: 85 }], ["hatc", H16, { vol: 30 }]]],
+        ["Nu-skool", 135, 0, [["kick", "X......X..X.....", {}], ["snare909", S24, {}], ["hatc", H16, { vol: 35 }], ["acid", "x.x..x.xx.x..x.x", { res: 70, cut: 50, vol: 45 }]]],
+        ["Break funky", 125, 20, [["kick", "X.X....X..X..x..", {}], ["snare", "....X..x.x..X...", {}], ["hatc", H16, { vol: 40 }], ["hato", "......x.......x.", { vol: 35 }]]],
+        ["Toms roulants", 140, 5, [["kick", "X.........X.....", {}], ["snare", S24, {}], ["tomh", "..........xx....", { vol: 55 }], ["tomb", "............xx.x", { vol: 55 }], ["ride", H8, { vol: 35 }]]],
+        ["Atmosphérique", 136, 5, [["kick", "X.........X..x..", {}], ["snare", S24, { rev: 45 }], ["hatc", H16, { vol: 30 }], ["bell", "x.......x.......", { dly: 50, rev: 50, vol: 30 }], ["riser", "x...............", { dec: 90, vol: 30 }]]]
+      ] },
+      { s: "Acid Techno", r: "130–145", l: [
+        ["303 hypnotique", 135, 0, [["kick909", F, {}], ["clap", S24, {}], ["hato", O, { vol: 40 }], ["acid", "x.xXx.x.xx.Xx.x.", { res: 80, cut: 45, acc: 80 }]]],
+        ["Acide glissant", 138, 0, [["kick909", F, {}], ["hatc", H16, { vol: 30 }], ["acid", "X..x.x..x..X.x..", { res: 75 }], ["acid", "..x...x....x...x", { tune: 12, res: 75, vol: 60 }]]],
+        ["Squelch", 140, 0, [["kick909", F, { drive: 30 }], ["clap", S24, {}], ["hato", O, { vol: 40 }], ["acid", "xxXxxXxxxXxxXxxx", { res: 90, drive: 50, acc: 90, vol: 60 }]]],
+        ["Entrepôt", 132, 0, [["kick", F, {}], ["rim", O, { vol: 40 }], ["hatc", H16, { vol: 30 }], ["acid", "X..X..x.x..X..x.", { res: 70, cut: 35, dly: 25 }]]],
+        ["Polymétrique", 136, 0, [["kick909", F, {}], ["hato", O, { vol: 40 }], ["acid", "X.xx.X.x.xX.....", { len: 13, res: 80 }], ["blip", "x..x..x..x......", { len: 10, vol: 30, tune: 7 }]]],
+        ["Acide roulant", 142, 0, [["kick909", F, {}], ["clap", S24, {}], ["hatc", H16, { vol: 30 }], ["acid", "xxxXxxxxxxXxxxxX", { res: 85, cut: 30, acc: 70 }]]],
+        ["Acid minimal", 130, 0, [["kick", F, { dec: 40 }], ["rim", "...x......x.....", { vol: 45, echo: 30 }], ["acid", "x......x..x.....", { res: 85, cut: 40, dly: 40 }]]],
+        ["Acide et cloche", 134, 0, [["kick909", F, {}], ["cow", O, { vol: 35 }], ["clap", S24, {}], ["acid", "X.x.x..xX.x..x.x", { res: 75 }]]],
+        ["Tempête acide", 145, 0, [["kick909", F, { drive: 60 }], ["clap", S24, { drive: 30 }], ["hato", O, { vol: 45 }], ["hatc", H16, { vol: 30 }], ["acid", "XxXxxXxXxxXxXxxX", { res: 95, drive: 70, acc: 100, vol: 55 }]]],
+        ["Acid tribal", 137, 0, [["kick909", F, {}], ["tomb", "..x....x..x....x", { vol: 55 }], ["conga", ".x...x...x...x..", { vol: 50 }], ["acid", "X..x.x..X.x..x..", { res: 80, tune: -5 }]]]
+      ] },
+      { s: "EBM / Industrial", r: "125–150", l: [
+        ["Marche martiale", 128, 0, [["kick909", F, { drive: 30 }], ["snare909", S24, { drive: 50, rev: 20 }], ["bass", ".xxx.xxx.xxx.xxx", { dec: 12, drive: 40, cut: 60, vol: 70 }], ["hatc", O, { vol: 35 }]]],
+        ["Métal frappé", 132, 0, [["kick909", F, { drive: 40 }], ["china", S24, { vol: 45 }], ["cow", "x..x..x...x.....", { fx2: 70, tune: -7, vol: 40 }], ["snare909", S24, {}]]],
+        ["Usine", 140, 0, [["kick", F, { fx1: 40, drive: 40 }], ["tomb", "x.....x...x.....", { fx1: 50, vol: 55 }], ["gong", "X...............", { vol: 35, dec: 60 }], ["hatc", H16, { fx1: 60, vol: 30 }], ["clap", S24, { fx1: 40 }]]],
+        ["Body music", 125, 0, [["kick909", F, {}], ["clap", S24, { rev: 25 }], ["bass", ".xxx.xxx.xxx.xxx", { dec: 15, cut: 55, res: 40 }], ["bass", "x.......x.......", { tune: -12, dec: 20 }]]],
+        ["Fer et rouille", 135, 0, [["kick909", F, { fx2: 30 }], ["snare909", S24, { fx2: 60 }], ["ride", H8, { fx2: 70, vol: 30 }], ["bass", ".x.x.x.x.x.x.x.x", { fx2: 40, dec: 15 }]]],
+        ["Pas cadencé", 130, 0, [["kick909", F, {}], ["snare909", "....X.......X.xx", { drive: 40 }], ["snare909", "x.x.....x.x.....", { vol: 30 }], ["hatc", O, { vol: 35 }]]],
+        ["Industriel lourd", 126, 0, [["kick", "X.......X.......", { dec: 80, drive: 60 }], ["china", "....x.......x...", { rev: 40 }], ["gong", "........X.......", { dec: 50, vol: 30 }], ["guiro", "..x.......x.....", { vol: 45, fx1: 30 }]]],
+        ["Machine à vapeur", 145, 0, [["kick909", F, {}], ["hatc", H16, { fx3: 1, val: 60, vol: 30 }], ["riser", "X.......X.......", { dec: 20, vol: 35 }], ["snare909", S24, {}]]],
+        ["Martèlement", 150, 0, [["kick909", F, { drive: 60 }], ["timbale", H8, { vol: 45, fx2: 30 }], ["snare909", S24, { drive: 40 }], ["bass", ".xxx.xxx.xxx.xxx", { dec: 12 }]]],
+        ["Enclume", 138, 0, [["kick909", F, {}], ["cow", "X.....X.....X...", { tune: -12, fx2: 50, vol: 40 }], ["timbale", S24, { tune: -5 }], ["hato", O, { vol: 35 }]]]
+      ] },
+      { s: "Hardcore / Gabber / Frenchcore", r: "160–200+", l: [
+        ["Gabber Rotterdam", 180, 0, [["kick909", F, GK], ["hato", O, { vol: 40 }], ["clap", S24, {}]]],
+        ["Frenchcore", 200, 0, [["kick909", F, { drive: 90, dec: 60, vol: 85 }], ["bass", O, { drive: 60, dec: 25, vol: 55 }], ["clap", S24, {}], ["stab", "X.......X..X....", { tune: -3, drive: 40, vol: 40 }]]],
+        ["Early hardcore", 170, 0, [["kick909", F, { drive: 80, dec: 50, vol: 85 }], ["snare909", S24, {}], ["snare909", "............xxxx", { vol: 40 }], ["hatc", O, { vol: 35 }]]],
+        ["Roulement de kick", 190, 0, [["kick909", "X...X...X...XXXX", { drive: 95, dec: 40, vol: 85 }], ["hato", O, { vol: 35 }], ["clap", S24, {}]]],
+        ["Speedcore", 230, 0, [["kick909", H8, { drive: 100, dec: 30, vol: 85 }], ["snare909", S24, { drive: 50 }], ["hatc", O, { vol: 30 }]]],
+        ["Gabber mélodique", 185, 0, [["kick909", F, GK], ["hato", O, { vol: 35 }], ["stab", "X..X..X...X..X..", { tune: 2, drive: 30, vol: 35, rev: 20 }]]],
+        ["Terror", 210, 0, [["kick909", F, { drive: 100, dec: 45, vol: 85 }], ["kick909", ".......x.......x", { drive: 100, vol: 60 }], ["zap", "..x.......x.....", { vol: 30 }], ["snare909", S24, { fx1: 40 }]]],
+        ["Breaks hardcore", 175, 0, [["kick909", "X.X.......X..X..", { drive: 85, vol: 85 }], ["snare909", "....X..x.x..X...", {}], ["hatc", H16, { vol: 30 }]]],
+        ["Frenchcore à contretemps", 195, 0, [["kick909", F, { drive: 90, dec: 50, vol: 85 }], ["bass", O, { drive: 60, dec: 25 }], ["clap", S24, {}], ["hatc", H8, { vol: 30 }]]],
+        ["Hardcore industriel", 165, 0, [["kick909", F, { drive: 90, fx2: 30, vol: 85 }], ["china", S24, { vol: 40 }], ["cow", "x..x..x...x.....", { fx2: 70, tune: -10, vol: 35 }], ["snare909", S24, { fx1: 40 }]]]
+      ] }
+    ];
+
+    /* ---------- État ---------- */
+    var state = { bpm: 110, master: 80 };
+    var tracks = [];
+    var uid = 0;
+
+    function defaults() { var p = {}; PARAMS.forEach(function (q) { p[q.k] = q.d; }); return p; }
+    function makeTrack(voice, pattern, extra) {
+      var steps = [];
+      for (var i = 0; i < STEPS; i++) { var c = (pattern || "")[i]; steps.push(c === "X" ? 2 : c === "x" ? 1 : 0); }
+      var p = defaults(); if (extra) for (var k in extra) p[k] = extra[k];
+      return { id: ++uid, voice: voice, steps: steps, p: p, mute: false, solo: false, n: null, el: null, ph: null, pos: 0, next: 0 };
+    }
+    function demo() {
+      return [
+        makeTrack("kick",  "X...x...X...x.x."),
+        makeTrack("snare", "....X.......X...", { rev: 20 }),
+        makeTrack("hatc",  "X.x.X.x.X.x.X.x.", { vol: 55 }),
+        makeTrack("hato",  "......x.......x.", { vol: 50 }),
+        makeTrack("clap",  "............x...", { rev: 30 }),
+        makeTrack("tomb",  ".............x..", { dly: 25 }),
+        makeTrack("tomh",  "...............x", { dly: 25 }),
+        makeTrack("rim",   "..x.......x.....", { vol: 55, echo: 30 })
+      ];
+    }
+    function clamp(v, a, b, d) { v = Number(v); return isFinite(v) ? Math.min(b, Math.max(a, Math.round(v))) : d; }
+    // Relit un rythme sauvegardé ou importé en refusant toute valeur hors limites.
+    function sanitize(o) {
+      if (!o || !Array.isArray(o.tracks) || !o.tracks.length) return null;
+      var out = { bpm: clamp(o.bpm, 40, 240, 110), master: clamp(o.master, 0, 100, 80), tracks: [] };
+      o.tracks.slice(0, MAX).forEach(function (t) {
+        if (!t || !VOICES[t.voice]) return;
+        var tr = makeTrack(t.voice, "");
+        if (Array.isArray(t.steps)) for (var i = 0; i < STEPS; i++) tr.steps[i] = clamp(t.steps[i], 0, 2, 0);
+        PARAMS.forEach(function (q) { if (t.p && q.k in t.p) tr.p[q.k] = clamp(t.p[q.k], q.min, q.max, q.d); });
+        tr.mute = !!t.mute; tr.solo = !!t.solo;
+        out.tracks.push(tr);
+      });
+      return out.tracks.length ? out : null;
+    }
+    function serialize() {
+      return { app: "boite-a-rythme", version: 1, bpm: state.bpm, master: state.master,
+        tracks: tracks.map(function (t) { return { voice: t.voice, steps: t.steps.slice(), p: Object.assign({}, t.p), mute: t.mute, solo: t.solo }; }) };
+    }
+    var saveTimer = null;
+    function save() {
+      clearTimeout(saveTimer);
+      saveTimer = setTimeout(function () {
+        try { localStorage.setItem(KEY, JSON.stringify(serialize())); } catch (e) { /* stockage indisponible : sans conséquence */ }
+      }, 400);
+    }
+    function load() {
+      try { return sanitize(JSON.parse(localStorage.getItem(KEY))); } catch (e) { return null; }
+    }
+
+    /* ---------- Moteur audio ---------- */
+    var ctx = null, sum, masterGain, noiseBuf, bus = {}, playing = false, timer = null, raf = null, t0 = 0, vis = [];
+
+    function audio() {
+      if (ctx) return ctx;
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) { status("Ce navigateur ne prend pas en charge le son Web Audio."); return null; }
+      ctx = new AC();
+      sum = ctx.createGain();
+      var comp = ctx.createDynamicsCompressor();
+      comp.threshold.value = -14; comp.ratio.value = 8; comp.attack.value = 0.003; comp.release.value = 0.15;
+      masterGain = ctx.createGain(); masterGain.gain.value = state.master / 100;
+      sum.connect(comp); comp.connect(masterGain); masterGain.connect(ctx.destination);
+
+      noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
+      var nd = noiseBuf.getChannelData(0);
+      for (var i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
+
+      // Echo : court, quelques rebonds.
+      bus.echo = ctx.createGain();
+      var eD = ctx.createDelay(1); eD.delayTime.value = 0.11;
+      var eF = ctx.createGain(); eF.gain.value = 0.3;
+      bus.echo.connect(eD); eD.connect(eF); eF.connect(eD); eD.connect(sum);
+      // Delay : croche pointée calée sur le tempo, aigus atténués à chaque répétition.
+      bus.dly = ctx.createGain();
+      bus.dlyNode = ctx.createDelay(3); bus.dlyNode.delayTime.value = 60 / state.bpm * 0.75;
+      var dLp = ctx.createBiquadFilter(); dLp.type = "lowpass"; dLp.frequency.value = 3500;
+      var dF = ctx.createGain(); dF.gain.value = 0.4;
+      bus.dly.connect(bus.dlyNode); bus.dlyNode.connect(dLp); dLp.connect(dF); dF.connect(bus.dlyNode); bus.dlyNode.connect(sum);
+      // Reverb : réponse impulsionnelle générée (bruit à décroissance exponentielle).
+      bus.rev = ctx.createGain();
+      var conv = ctx.createConvolver(), len = Math.floor(ctx.sampleRate * 2.4);
+      var ir = ctx.createBuffer(2, len, ctx.sampleRate);
+      for (var c = 0; c < 2; c++) { var d = ir.getChannelData(c); for (var j = 0; j < len; j++) d[j] = (Math.random() * 2 - 1) * Math.pow(1 - j / len, 3); }
+      conv.buffer = ir;
+      var rOut = ctx.createGain(); rOut.gain.value = 0.8;
+      bus.rev.connect(conv); conv.connect(rOut); rOut.connect(sum);
+
+      tracks.forEach(buildNodes);
+      return ctx;
+    }
+
+    function shaperCurve(fn) { var n = 4096, c = new Float32Array(n); for (var i = 0; i < n; i++) c[i] = fn(i * 2 / (n - 1) - 1); return c; }
+
+    function buildNodes(t) {
+      if (!ctx || t.n) return;
+      var n = {};
+      n.in = ctx.createGain();
+      n.filt = ctx.createBiquadFilter(); n.filt.type = "lowpass";
+      n.drive = ctx.createWaveShaper(); n.drive.oversample = "2x";
+      n.crush = ctx.createWaveShaper();
+      n.ring = ctx.createGain();
+      n.osc = ctx.createOscillator(); n.osc.frequency.value = 310;
+      n.depth = ctx.createGain(); n.depth.gain.value = 0;
+      n.osc.connect(n.depth); n.depth.connect(n.ring.gain); n.osc.start();
+      n.pan = ctx.createStereoPanner ? ctx.createStereoPanner() : ctx.createGain();
+      n.vol = ctx.createGain();
+      n.send = ctx.createGain();
+      n.echo = ctx.createGain(); n.dly = ctx.createGain(); n.rev = ctx.createGain();
+      n.in.connect(n.filt); n.filt.connect(n.drive); n.drive.connect(n.crush); n.crush.connect(n.ring);
+      n.ring.connect(n.pan); n.pan.connect(n.vol); n.vol.connect(sum);
+      n.vol.connect(n.send);
+      n.send.connect(n.echo); n.echo.connect(bus.echo);
+      n.send.connect(n.dly); n.dly.connect(bus.dly);
+      n.send.connect(n.rev); n.rev.connect(bus.rev);
+      t.n = n;
+      PARAMS.forEach(function (q) { apply(t, q.k); });
+    }
+    function disposeNodes(t) {
+      if (!t.n) return;
+      try { t.n.osc.stop(); } catch (e) {}
+      for (var k in t.n) { try { t.n[k].disconnect(); } catch (e) {} }
+      t.n = null;
+    }
+
+    function apply(t, k) {
+      var n = t.n; if (!n) return;
+      var v = t.p[k], now = ctx.currentTime;
+      switch (k) {
+        case "cut": n.filt.frequency.setTargetAtTime(cutHz(v), now, 0.01); break;
+        case "res": n.filt.Q.value = 0.3 + v / 100 * 18; break;
+        case "drive": var kk = v / 100 * 60; n.drive.curve = v ? shaperCurve(function (x) { return (1 + kk) * x / (1 + kk * Math.abs(x)); }) : null; break;
+        case "fx1": var lv = Math.pow(2, 15 - v / 100 * 13.5); n.crush.curve = v ? shaperCurve(function (x) { return Math.round(x * lv) / lv; }) : null; break;
+        case "fx2": var dd = v / 100; n.ring.gain.value = 1 - dd; n.depth.gain.value = dd; break;
+        case "pan": if (n.pan.pan) n.pan.pan.value = v / 100; break;
+        case "vol": n.vol.gain.value = Math.pow(v / 100, 1.5); break;
+        case "send": n.send.gain.value = v / 100; break;
+        case "echo": n.echo.gain.value = v / 100; break;
+        case "dly": n.dly.gain.value = v / 100; break;
+        case "rev": n.rev.gain.value = v / 100; break;
+      }
+    }
+
+    /* ---------- Synthèse des sons ---------- */
+    function trigger(t, time, vel) {
+      if (!t.n) return;
+      var out = t.n.in, p = t.p, V = VOICES[t.voice];
+      var r = Math.pow(2, p.tune / 12), att = p.att / 1000 + 0.001;
+      var dec = Math.min(6, V.dec * decMul(p.dec)), snap = p.snap / 100;
+      vel *= 0.7;
+
+      function osc(type, f) { var o = ctx.createOscillator(); o.type = type; o.frequency.setValueAtTime(f, time); return o; }
+      function noise() { var s = ctx.createBufferSource(); s.buffer = noiseBuf; return s; }
+      function filt(type, f, q) { var b = ctx.createBiquadFilter(); b.type = type; b.frequency.value = Math.min(20000, f); if (q) b.Q.value = q; return b; }
+      function env(peak, a, d, at) {
+        at = at || time; var g = ctx.createGain();
+        g.gain.value = 0.0001; // silencieux jusqu'au départ prévu (sinon gain 1 par défaut)
+        g.gain.setValueAtTime(0.0001, at);
+        g.gain.linearRampToValueAtTime(Math.max(0.0002, peak), at + a);
+        g.gain.exponentialRampToValueAtTime(0.0001, at + a + d);
+        g.connect(out); return g;
+      }
+      function run(src, d, at) {
+        at = at || time;
+        if (src.buffer) src.start(at, Math.random() * 1.5); else src.start(at);
+        src.stop(at + d + 0.1);
+      }
+      function chain() { for (var i = 0; i < arguments.length - 1; i++) arguments[i].connect(arguments[i + 1]); }
+      // Métal façon TR-808 : 6 oscillateurs carrés à rapports inharmoniques.
+      function metal(f, d) {
+        var mix = ctx.createGain(); mix.gain.value = 0.18;
+        [2, 3, 4.16, 5.43, 6.79, 8.21].forEach(function (m) { var o = osc("square", f * m); o.connect(mix); run(o, att + d); });
+        return mix;
+      }
+      function sat(k) { var w = ctx.createWaveShaper(); w.curve = shaperCurve(function (x) { return Math.tanh(k * x) / Math.tanh(k); }); return w; }
+      function click(level, hp) {
+        if (level <= 0) return;
+        var nz = noise(); chain(nz, filt("highpass", hp || 1500), env(level, 0.001, 0.015)); run(nz, 0.03);
+      }
+      var o, nz;
+      switch (t.voice) {
+        case "kick":
+          o = osc("sine", 160 * r); o.frequency.exponentialRampToValueAtTime(42 * r, time + Math.max(0.03, dec * 0.35));
+          chain(o, env(vel, att, dec)); run(o, att + dec); click(vel * snap * 0.6);
+          break;
+        case "snare":
+          o = osc("triangle", 185 * r); o.frequency.exponentialRampToValueAtTime(140 * r, time + 0.08);
+          chain(o, env(vel * (1 - snap * 0.6), att, dec * 0.7)); run(o, att + dec);
+          nz = noise(); chain(nz, filt("highpass", 1200 * r), env(vel * (0.3 + snap * 0.9), att, dec)); run(nz, att + dec);
+          break;
+        case "hatc": case "hato":
+          chain(metal(40 * r, dec), filt("bandpass", 10000, 0.8), filt("highpass", 7000), env(vel * (1 - snap * 0.5) * 0.7, att, dec));
+          nz = noise(); chain(nz, filt("highpass", 8000 * r), env(vel * snap * 0.5, att, dec)); run(nz, att + dec);
+          break;
+        case "clap":
+          nz = noise(); var bp = filt("bandpass", 1100 * r, 1.2); nz.connect(bp);
+          [0, 0.011, 0.022].forEach(function (k) { bp.connect(env(vel * 3.5, 0.001, 0.012, time + k)); });
+          bp.connect(env(vel * (1.4 + snap * 1.8), att, dec, time + 0.03)); run(nz, 0.03 + att + dec);
+          break;
+        case "tomb": case "tomh":
+          var f = t.voice === "tomb" ? 95 : 165;
+          o = osc("sine", f * r); o.frequency.exponentialRampToValueAtTime(f * 0.7 * r, time + att + dec);
+          chain(o, env(vel, att, dec)); run(o, att + dec); click(vel * snap * 0.3, 800);
+          break;
+        case "rim":
+          o = osc("triangle", 480 * r); chain(o, filt("bandpass", 1000 * r, 1), env(vel * 1.2, att, dec)); run(o, att + dec);
+          click(vel * snap * 0.6, 2000);
+          break;
+        case "cow":
+          var bpc = filt("bandpass", 1200 * r, 0.8); chain(bpc, env(vel * 0.7, att, dec));
+          [540, 800].forEach(function (fq) { var oc = osc("square", fq * r); oc.connect(bpc); run(oc, att + dec); });
+          break;
+        case "crash":
+          chain(metal(55 * r, dec), filt("highpass", 5000), env(vel * 0.5 * (1 - snap * 0.4), att, dec));
+          nz = noise(); chain(nz, filt("highpass", 6000 * r), env(vel * snap * 0.5, att, dec * 0.8)); run(nz, att + dec);
+          break;
+        case "ride":
+          chain(metal(70 * r, dec), filt("bandpass", 8000, 0.7), env(vel * 0.5, att, dec));
+          nz = noise(); chain(nz, filt("highpass", 9000), env(vel * snap * 0.2, att, dec * 0.5)); run(nz, att + dec);
+          break;
+        case "conga":
+          o = osc("sine", 310 * r); o.frequency.exponentialRampToValueAtTime(265 * r, time + 0.05);
+          chain(o, env(vel, att, dec)); run(o, att + dec); click(vel * snap * 0.3, 3000);
+          break;
+        case "mara":
+          nz = noise(); chain(nz, filt("highpass", 5500 * r), env(vel * 0.7, Math.max(att, 0.004), dec)); run(nz, att + dec);
+          break;
+        case "bass":
+          o = osc("sine", 68 * r); o.frequency.exponentialRampToValueAtTime(55 * r, time + 0.06);
+          chain(o, env(vel, att, dec)); run(o, att + dec);
+          if (snap > 0) { var h = osc("triangle", 110 * r); chain(h, env(vel * snap * 0.25, att, dec * 0.5)); run(h, att + dec); }
+          break;
+        case "zap":
+          o = osc("sine", 1800 * r); o.frequency.exponentialRampToValueAtTime(90 * r, time + att + dec);
+          chain(o, env(vel * 0.8, att, dec)); run(o, att + dec);
+          break;
+
+        /* --- Grosses caisses et basses --- */
+        case "kick909":
+          o = osc("sine", 230 * r); o.frequency.exponentialRampToValueAtTime(52 * r, time + 0.04);
+          o.frequency.exponentialRampToValueAtTime(46 * r, time + att + dec);
+          chain(o, sat(2.5), env(vel, att, dec)); run(o, att + dec); click(vel * (0.2 + snap * 0.6), 3000);
+          break;
+        case "sub":
+          o = osc("sine", 70 * r); o.frequency.exponentialRampToValueAtTime(38 * r, time + 0.12);
+          chain(o, env(vel * 1.1, Math.max(att, 0.004), dec)); run(o, att + dec);
+          break;
+        case "acid":
+          o = osc("sawtooth", 55 * r); var lpA = filt("lowpass", 200, 14);
+          lpA.frequency.setValueAtTime(200, time);
+          lpA.frequency.exponentialRampToValueAtTime(400 + snap * 3600, time + 0.01 + att);
+          lpA.frequency.exponentialRampToValueAtTime(180, time + att + dec);
+          chain(o, lpA, env(vel * 0.6, att, dec)); run(o, att + dec);
+          break;
+
+        /* --- Caisses claires et claps --- */
+        case "snare909":
+          [220, 350].forEach(function (fq, k) {
+            var ot = osc("triangle", fq * r); ot.frequency.exponentialRampToValueAtTime(fq * 0.85 * r, time + 0.05);
+            chain(ot, env(vel * (1 - snap * 0.5) * (k ? 0.4 : 0.6), att, dec * 0.5)); run(ot, att + dec);
+          });
+          nz = noise(); chain(nz, filt("highpass", 3000 * r), env(vel * (0.3 + snap * 0.8), att, dec)); run(nz, att + dec);
+          break;
+        case "snap":
+          nz = noise(); chain(nz, filt("bandpass", 2500 * r, 3), env(vel * 2.6, 0.001, dec)); run(nz, dec);
+          o = osc("sine", 1800 * r); chain(o, env(vel * snap * 0.3, 0.001, 0.015)); run(o, 0.03);
+          break;
+
+        /* --- Cymbales --- */
+        case "splash":
+          chain(metal(65 * r, dec), filt("highpass", 7000), env(vel * 0.5, att, dec));
+          nz = noise(); chain(nz, filt("highpass", 8000 * r), env(vel * snap * 0.5, att, dec * 0.7)); run(nz, att + dec);
+          break;
+        case "china":
+          chain(metal(45 * r, dec), filt("bandpass", 4000, 1.5), sat(3), env(vel * 0.45, att, dec));
+          nz = noise(); chain(nz, filt("bandpass", 5000 * r, 2), env(vel * snap * 0.4, att, dec * 0.6)); run(nz, att + dec);
+          break;
+        case "gong":
+          [1, 1.41, 2.3, 2.93, 3.71].forEach(function (m, k) {
+            var og = osc("sine", 90 * r * m); chain(og, env(vel * 0.35 / (k + 1) * (k ? 1 + snap : 1), Math.max(att, 0.01), dec * (1 - k * 0.12))); run(og, att + dec);
+          });
+          break;
+
+        /* --- Percussions --- */
+        case "agogo":
+          [1, 2.76].forEach(function (m, k) { var oa = osc("sine", 880 * r * m); chain(oa, env(vel * (k ? 0.25 : 0.7), att, dec * (k ? 0.4 : 1))); run(oa, att + dec); });
+          break;
+        case "clave":
+          o = osc("sine", 2500 * r); chain(o, env(vel * 0.9, 0.001, dec)); run(o, dec);
+          break;
+        case "wood":
+          o = osc("triangle", 900 * r); chain(o, filt("bandpass", 1000 * r, 4), env(vel * 2.2, 0.001, dec)); run(o, dec);
+          click(vel * snap * 0.3, 4000);
+          break;
+        case "tri":
+          [1, 2.4, 4.1].forEach(function (m, k) { var oi = osc("sine", 1800 * r * m); chain(oi, env(vel * [0.35, 0.15, 0.08][k], 0.001, dec * (1 - k * 0.25))); run(oi, att + dec); });
+          break;
+        case "tamb":
+          var hpT = filt("highpass", 6000);
+          [0, 0.018, 0.034].forEach(function (k, i) { hpT.connect(env(vel * (0.9 - i * 0.2) * 1.4, 0.001, dec * (i === 2 ? 1 : 0.25), time + k)); });
+          chain(metal(110 * r, dec + 0.05), hpT);
+          nz = noise(); chain(nz, filt("bandpass", 9000, 1), env(vel * snap * 0.4, att, dec)); run(nz, att + dec);
+          break;
+        case "guiro":
+          nz = noise(); var bpG = filt("bandpass", 3200 * r, 4), gG = ctx.createGain(); gG.gain.setValueAtTime(0, time);
+          var nb = 10;
+          for (var b = 0; b < nb; b++) {
+            var tb = time + att + b * dec / nb;
+            gG.gain.setValueAtTime(vel * 3, tb); gG.gain.setTargetAtTime(0, tb + 0.002, 0.006);
+          }
+          chain(nz, bpG, gG, out); run(nz, att + dec);
+          break;
+
+        /* --- Toms et peaux --- */
+        case "bongob": case "bongoh":
+          var fb = t.voice === "bongob" ? 280 : 400;
+          o = osc("sine", fb * 1.1 * r); o.frequency.exponentialRampToValueAtTime(fb * r, time + 0.02);
+          chain(o, env(vel, att, dec)); run(o, att + dec); click(vel * snap * 0.4, 2500);
+          break;
+        case "timbale":
+          [330, 495].forEach(function (fq, k) { var ob = osc(k ? "sine" : "triangle", fq * r); chain(ob, env(vel * (k ? 0.3 : 0.7), att, dec * (k ? 0.6 : 1))); run(ob, att + dec); });
+          nz = noise(); chain(nz, filt("bandpass", 2500, 1), env(vel * snap * 0.5, att, 0.04)); run(nz, 0.06);
+          break;
+
+        /* --- Synthés et effets --- */
+        case "blip":
+          o = osc("square", 880 * r); chain(o, filt("lowpass", 4000), env(vel * 0.75, 0.001, dec)); run(o, dec);
+          break;
+        case "pluck":
+          o = osc("sawtooth", 220 * r); var lpP = filt("lowpass", 6000, 2);
+          lpP.frequency.setValueAtTime(800 + snap * 6000, time);
+          lpP.frequency.exponentialRampToValueAtTime(250, time + att + dec);
+          chain(o, lpP, env(vel * 0.6, att, dec)); run(o, att + dec);
+          break;
+        case "stab":
+          var lpS = filt("lowpass", 1200 + snap * 4000, 1); chain(lpS, env(vel * 0.22, att, dec));
+          [1, 1.189, 1.498].forEach(function (m) { [0.997, 1.003].forEach(function (dt) { var os = osc("sawtooth", 220 * r * m * dt); os.connect(lpS); run(os, att + dec); }); });
+          break;
+        case "bell":
+          // Synthèse FM : un modulateur fait varier la fréquence de la porteuse.
+          var car = osc("sine", 600 * r), mod = osc("sine", 600 * r * 3.5), mg = ctx.createGain();
+          mg.gain.setValueAtTime(600 * r * (1 + snap * 4), time);
+          mg.gain.exponentialRampToValueAtTime(1, time + att + dec);
+          chain(mod, mg, car.frequency); chain(car, env(vel * 0.6, att, dec)); run(car, att + dec); run(mod, att + dec);
+          break;
+        case "riser":
+          nz = noise(); var bpR = filt("bandpass", 300 * r, 2 + snap * 10);
+          bpR.frequency.setValueAtTime(300 * r, time);
+          bpR.frequency.exponentialRampToValueAtTime(Math.min(16000, 9000 * r), time + att + dec);
+          var gR = ctx.createGain(); gR.gain.setValueAtTime(0.0001, time);
+          gR.gain.exponentialRampToValueAtTime(vel * 1.2, time + att + dec * 0.95); gR.gain.linearRampToValueAtTime(0, time + att + dec);
+          chain(nz, bpR, gR, out); run(nz, att + dec);
+          break;
+      }
+    }
+
+    /* ---------- Séquenceur (planification à l'avance, horloge audio) ---------- */
+    function stepDur(t) { return 60 / state.bpm / 4 / RATES[t.p.rate]; }
+    function tick() {
+      var ahead = ctx.currentTime + 0.12, solo = tracks.some(function (t) { return t.solo; });
+      tracks.forEach(function (t) {
+        var guard = 0;
+        while (t.next < ahead && guard++ < 64) {
+          if (t.pos >= t.p.len) t.pos = 0;
+          var d = stepDur(t), pos = t.pos, st = t.steps[pos];
+          var when = t.next + (pos % 2 ? d * (t.p.swing / 100) * 0.5 : 0);
+          if (st && !t.mute && (!solo || t.solo) && Math.random() * 100 < t.p.val) {
+            var vel = st === 2 ? 0.75 * (1 + t.p.acc / 100 * 0.7) : 0.75, rep = t.p.fx3 + 1;
+            for (var k = 0; k < rep; k++) trigger(t, when + k * d / rep, vel * (1 - k * 0.15));
+          }
+          vis.push([when, t, pos]);
+          t.pos = (pos + 1) % t.p.len;
+          t.next += d;
+        }
+      });
+    }
+    function draw() {
+      var now = ctx.currentTime;
+      vis = vis.filter(function (e) { if (e[0] <= now) { playhead(e[1], e[2]); return false; } return true; });
+      raf = requestAnimationFrame(draw);
+    }
+    function playhead(t, pos) {
+      if (!t.el) return;
+      if (t.ph != null && t.el.steps[t.ph]) t.el.steps[t.ph].classList.remove("is-play");
+      t.ph = pos;
+      if (pos != null) t.el.steps[pos].classList.add("is-play");
+    }
+    // Une voie ajoutée en cours de lecture se cale sur la grille de départ.
+    function syncTrack(t) {
+      if (!playing) return;
+      var d = stepDur(t), n = Math.ceil((ctx.currentTime + 0.03 - t0) / d);
+      t.next = t0 + n * d; t.pos = n % t.p.len;
+    }
+    function start() {
+      if (!audio()) return;
+      ctx.resume();
+      t0 = ctx.currentTime + 0.06;
+      tracks.forEach(function (t) { t.pos = 0; t.next = t0; });
+      playing = true; tick();
+      timer = setInterval(tick, 25);
+      raf = requestAnimationFrame(draw);
+      var b = $('[data-act="play"]'); b.textContent = "■ Stop"; b.classList.add("is-on");
+    }
+    function stop() {
+      playing = false; clearInterval(timer); cancelAnimationFrame(raf); vis = [];
+      tracks.forEach(function (t) { playhead(t, null); });
+      var b = $('[data-act="play"]'); b.textContent = "▶ Lecture"; b.classList.remove("is-on");
+    }
+    function audition(t) {
+      if (!audio()) return;
+      ctx.resume(); buildNodes(t); trigger(t, ctx.currentTime + 0.01, 0.85);
+    }
+
+    /* ---------- Interface ---------- */
+    function el(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
+
+    function renderTrack(t, i) {
+      var col = el("div", "csbr-trk" + (t.mute ? " is-muted" : ""));
+      var head = el("div", "csbr-head");
+      head.appendChild(el("span", "csbr-num", "Voie " + (i + 1) + " · " + VOICES[t.voice].nom));
+      var bPlay = el("button", "csbr-mini", "♪"); bPlay.type = "button"; bPlay.title = "Écouter le son";
+      var bM = el("button", "csbr-mini" + (t.mute ? " is-on" : ""), "M"); bM.type = "button"; bM.title = "Muet";
+      var bS = el("button", "csbr-mini" + (t.solo ? " is-on" : ""), "S"); bS.type = "button"; bS.title = "Solo";
+      var bX = el("button", "csbr-mini", "✕"); bX.type = "button"; bX.title = "Supprimer la voie";
+      bX.disabled = tracks.length <= 1;
+      [bPlay, bM, bS, bX].forEach(function (b) { head.appendChild(b); });
+      bPlay.onclick = function () { audition(t); };
+      bM.onclick = function () { t.mute = !t.mute; bM.classList.toggle("is-on", t.mute); col.classList.toggle("is-muted", t.mute); save(); };
+      bS.onclick = function () { t.solo = !t.solo; bS.classList.toggle("is-on", t.solo); save(); };
+      bX.onclick = function () { removeTrack(t); };
+      col.appendChild(head);
+
+      var body = el("div", "csbr-body"), stepsBox = el("div", "csbr-steps"), steps = [];
+      t.steps.forEach(function (s, j) {
+        var b = el("button", "csbr-step" + ((j >> 2) % 2 ? "" : " g"), String(j + 1)); b.type = "button";
+        var paint = function () {
+          b.classList.toggle("s1", t.steps[j] === 1); b.classList.toggle("s2", t.steps[j] === 2);
+          b.classList.toggle("is-out", j >= t.p.len);
+          b.setAttribute("aria-label", "Voie " + (i + 1) + ", pas " + (j + 1) + " : " + ["éteint", "actif", "accentué"][t.steps[j]]);
+        };
+        b.onclick = function () {
+          t.steps[j] = (t.steps[j] + 1) % 3; paint(); save();
+          if (t.steps[j] && !playing && ctx) audition(t);
+        };
+        b.paint = paint; paint(); steps.push(b); stepsBox.appendChild(b);
+      });
+      body.appendChild(stepsBox);
+
+      var params = el("div", "csbr-params");
+      PARAMS.forEach(function (q) {
+        var row = el("label", "csbr-p"); row.title = q.h;
+        var inp = el("input"); inp.type = "range"; inp.min = q.min; inp.max = q.max; inp.step = 1; inp.value = t.p[q.k];
+        var lab = el("span"); lab.appendChild(document.createTextNode(q.l + " ")); var val = el("b", null, q.f(t.p[q.k])); lab.appendChild(val);
+        inp.oninput = function () {
+          t.p[q.k] = Number(inp.value); val.textContent = q.f(t.p[q.k]); apply(t, q.k);
+          if (q.k === "len") steps.forEach(function (b) { b.paint(); });
+          save();
+        };
+        inp.ondblclick = function () { inp.value = q.d; inp.oninput(); }; // double-clic : valeur par défaut
+        row.appendChild(inp); row.appendChild(lab); params.appendChild(row);
+      });
+      body.appendChild(params);
+      col.appendChild(body);
+
+      var foot = el("div", "csbr-foot"), lbl = el("label", null, "Zone de sélection d'un son"), sel = el("select");
+      for (var g in GROUPS) {
+        var og = el("optgroup"); og.label = GROUPS[g];
+        for (var v in VOICES) if (VOICES[v].g === g) { var o = el("option", null, VOICES[v].nom); o.value = v; og.appendChild(o); }
+        sel.appendChild(og);
+      }
+      sel.value = t.voice;
+      sel.onchange = function () { t.voice = sel.value; head.firstChild.textContent = "Voie " + (i + 1) + " · " + VOICES[t.voice].nom; audition(t); save(); };
+      foot.appendChild(lbl); foot.appendChild(sel); col.appendChild(foot);
+
+      t.el = { col: col, steps: steps }; t.ph = null;
+      return col;
+    }
+
+    function renderAll() {
+      var box = $(".csbr-tracks"); box.innerHTML = "";
+      tracks.forEach(function (t, i) { box.appendChild(renderTrack(t, i)); });
+      var add = el("button", "csbr-add", "+ Ajouter une voie"); add.type = "button";
+      add.disabled = tracks.length >= MAX;
+      add.onclick = addTrack;
+      box.appendChild(add);
+      $('[data-info="count"]').textContent = tracks.length + " / " + MAX + " voies";
+    }
+
+    function addTrack() {
+      if (tracks.length >= MAX) return;
+      var used = tracks.map(function (t) { return t.voice; });
+      var free = Object.keys(VOICES).filter(function (v) { return used.indexOf(v) < 0; });
+      var t = makeTrack(free[0] || "kick", "");
+      tracks.push(t); buildNodes(t); syncTrack(t);
+      renderAll(); save();
+      var box = $(".csbr-tracks"); box.scrollLeft = box.scrollWidth;
+    }
+    function removeTrack(t) {
+      if (tracks.length <= 1) return;
+      disposeNodes(t); t.el = null;
+      tracks.splice(tracks.indexOf(t), 1);
+      renderAll(); save();
+    }
+    function replaceAll(data) {
+      tracks.forEach(disposeNodes);
+      tracks = data.tracks; state.bpm = data.bpm; state.master = data.master;
+      tracks.forEach(function (t) { buildNodes(t); syncTrack(t); });
+      syncGlobals(); renderAll(); save();
+    }
+    function syncGlobals() {
+      $('[data-g="bpm"]').value = state.bpm;
+      $('[data-g="master"]').value = state.master;
+      if (ctx) { masterGain.gain.value = state.master / 100; bus.dlyNode.delayTime.setTargetAtTime(60 / state.bpm * 0.75, ctx.currentTime, 0.05); }
+    }
+
+    /* ---------- Barre du haut ---------- */
+    $('[data-act="play"]').onclick = function () { playing ? stop() : start(); };
+    $('[data-g="bpm"]').onchange = function () {
+      state.bpm = clamp(this.value, 40, 240, 110); syncGlobals(); save();
+    };
+    $('[data-g="master"]').oninput = function () { state.master = Number(this.value); syncGlobals(); save(); };
+    $('[data-act="clear"]').onclick = function () {
+      tracks.forEach(function (t) { t.steps = t.steps.map(function () { return 0; }); });
+      renderAll(); save(); status("Tous les pas sont éteints.");
+    };
+    /* ---------- Boucles prêtes ---------- */
+    var loopSel = $('[data-act="loops"]'), undoBtn = $('[data-act="undo"]'), undoState = null;
+    loopSel.appendChild(el("option", null, "Boucles prêtes (100)…")).value = "";
+    LOOPS.forEach(function (st, i) {
+      var og = el("optgroup"); og.label = st.s + " · " + st.r + " BPM";
+      st.l.forEach(function (L, j) { var o = el("option", null, L[0] + " · " + L[1] + " BPM"); o.value = i + "-" + j; og.appendChild(o); });
+      loopSel.appendChild(og);
+    });
+    function loopData(L) {
+      return { bpm: L[1], master: state.master, tracks: L[3].map(function (v) {
+        var ex = Object.assign({ swing: L[2] }, v[2] || {});
+        return makeTrack(v[0], v[1], ex);
+      }) };
+    }
+    loopSel.onchange = function () {
+      if (!loopSel.value) return;
+      var ij = loopSel.value.split("-"), st = LOOPS[ij[0]], L = st.l[ij[1]];
+      undoState = serialize(); // « Annuler » revient au rythme juste avant ce chargement
+      replaceAll(loopData(L));
+      undoBtn.hidden = false;
+      status("Boucle « " + L[0] + " » (" + st.s + ", " + L[1] + " BPM) chargée. Tous les réglages restent modifiables.");
+    };
+    undoBtn.onclick = function () {
+      var d = sanitize(undoState); if (!d) return;
+      replaceAll(d); undoState = null; undoBtn.hidden = true; loopSel.value = "";
+      status("Rythme précédent rétabli.");
+    };
+
+    $('[data-act="demo"]').onclick = function () { replaceAll({ bpm: 110, master: 80, tracks: demo() }); status("Rythme d'exemple rechargé."); };
+    /* ---------- Fichier CSV / texte ----------
+       Format (séparateur « ; », comme Excel en français) :
+         boite-a-rythme;1
+         tempo;110
+         volume;80
+         voie;son;muet;solo;pas;fx3;fx2;…;vol
+         1;kick;0;0;X...x...X...x.x.;0;0;…;80
+       Colonne « pas » : X = accentué, x = actif, . = éteint (16 caractères).
+       À la lecture, l'ordre des colonnes est libre et une colonne absente
+       prend sa valeur par défaut. */
+    var lastIgnored = 0;
+    var CSV_HEAD =["voie", "son", "muet", "solo", "pas"].concat(PARAMS.map(function (q) { return q.k; }));
+    function toCSV() {
+      var L = ["boite-a-rythme;1", "tempo;" + state.bpm, "volume;" + state.master, CSV_HEAD.join(";")];
+      tracks.forEach(function (t, i) {
+        var pas = t.steps.map(function (s) { return s === 2 ? "X" : s === 1 ? "x" : "."; }).join("");
+        L.push([i + 1, t.voice, t.mute ? 1 : 0, t.solo ? 1 : 0, pas].concat(PARAMS.map(function (q) { return t.p[q.k]; })).join(";"));
+      });
+      return L.join("\r\n") + "\r\n";
+    }
+    function splitLine(line, sep) {
+      var out = [], cur = "", q = false;
+      for (var i = 0; i < line.length; i++) {
+        var c = line[i];
+        if (q) { if (c === '"') { if (line[i + 1] === '"') { cur += '"'; i++; } else q = false; } else cur += c; }
+        else if (c === '"') q = true;
+        else if (c === sep) { out.push(cur.trim()); cur = ""; }
+        else cur += c;
+      }
+      out.push(cur.trim()); return out;
+    }
+    function findVoice(s) {
+      s = String(s || "").trim().toLowerCase();
+      if (VOICES[s]) return s;
+      for (var k in VOICES) if (VOICES[k].nom.toLowerCase() === s) return k;
+      return null;
+    }
+    function fromCSV(text) {
+      var lines = text.replace(/^﻿/, "").split(/\r?\n/).filter(function (l) { return l.trim() && l.trim()[0] !== "#"; });
+      var hi = -1;
+      for (var i = 0; i < lines.length; i++) if (/^\s*"?voie"?\s*[;,\t]/i.test(lines[i])) { hi = i; break; }
+      if (hi < 0) return null;
+      var sep = [";", "\t", ","].filter(function (s) { return lines[hi].indexOf(s) >= 0; })[0];
+      var o = { bpm: 110, master: 80, tracks: [] };
+      lines.slice(0, hi).forEach(function (l) {
+        var c = splitLine(l, sep), k = (c[0] || "").toLowerCase();
+        if (k === "tempo") o.bpm = c[1];
+        if (k === "volume") o.master = c[1];
+      });
+      var head = splitLine(lines[hi], sep).map(function (h) { return h.toLowerCase(); });
+      lines.slice(hi + 1).forEach(function (l) {
+        var c = splitLine(l, sep), row = {};
+        head.forEach(function (h, j) { row[h] = c[j]; });
+        var voice = findVoice(row.son);
+        if (!voice || o.tracks.length >= MAX) { lastIgnored++; return; }
+        var pas = String(row.pas || ""), steps = [];
+        for (var j = 0; j < STEPS; j++) { var ch = pas[j]; steps.push(ch === "X" || ch === "2" ? 2 : ch === "x" || ch === "1" ? 1 : 0); }
+        var p = {}; PARAMS.forEach(function (q) { if (row[q.k] != null && row[q.k] !== "") p[q.k] = String(row[q.k]).replace(",", "."); });
+        o.tracks.push({ voice: voice, steps: steps, p: p, mute: row.muet === "1", solo: row.solo === "1" });
+      });
+      return o;
+    }
+
+    $('[data-act="export"]').onclick = function () {
+      // L'en-tête BOM fait reconnaître l'UTF-8 (accents) par Excel.
+      var blob = new Blob(["﻿" + toCSV()], { type: "text/csv;charset=utf-8" });
+      var d = new Date(), nom = "boite-a-rythme-" + d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2) + ".csv";
+      var a = el("a"); a.href = URL.createObjectURL(blob); a.download = nom;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+    };
+    var fileInp = $('[data-act="file"]');
+    $('[data-act="import"]').onclick = function () { fileInp.click(); };
+    fileInp.onchange = function () {
+      var f = fileInp.files[0]; if (!f) return;
+      var rd = new FileReader();
+      rd.onload = function () {
+        var data = null, txt = String(rd.result || "");
+        try { data = sanitize(/^\s*\{/.test(txt.replace(/^﻿/, "")) ? JSON.parse(txt.replace(/^﻿/, "")) : fromCSV(txt)); } catch (e) {}
+        if (data) {
+          replaceAll(data);
+          status("Rythme chargé depuis « " + f.name + " » : " + data.tracks.length + (data.tracks.length > 1 ? " voies." : " voie.") +
+            (lastIgnored ? " " + lastIgnored + " ligne(s) ignorée(s) (son inconnu ou au-delà de " + MAX + " voies)." : ""));
+        } else status("Fichier non reconnu : il faut un fichier enregistré par cette boîte à rythme (ligne d'en-tête « voie;son;… »).");
+        lastIgnored = 0;
+        fileInp.value = "";
+      };
+      rd.readAsText(f);
+    };
+
+    /* ---------- Démarrage ---------- */
+    var saved = load();
+    if (saved) { tracks = saved.tracks; state.bpm = saved.bpm; state.master = saved.master; }
+    else tracks = demo();
+    syncGlobals(); renderAll();
+  }
+})();
+</script>
+</div>
+</div>
+<script>
+// Dans le site : pas de barre de défilement, et la page reçoit la hauteur de l'outil
+(function(){
+  if(window.parent===window)return;
+  document.documentElement.style.overflow='hidden';
+  var outil=document.getElementById('outil'),derniere=0;
+  function envoyer(){
+    var h=Math.ceil(outil.getBoundingClientRect().height);
+    if(h===derniere)return;
+    derniere=h;
+    window.parent.postMessage({type:'captain:hauteur',hauteur:h},'*');
+  }
+  new ResizeObserver(envoyer).observe(outil);
+  envoyer();
+})();
+</script>
+</body>
+</html>
