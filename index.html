@@ -91,7 +91,6 @@ html,body{margin:0;padding:0;background:transparent}
     <label class="csbr-field">Volume <input type="range" min="0" max="100" data-g="master"/></label>
     <span class="csbr-field" data-info="count"></span>
     <button type="button" class="csbr-btn" data-act="clear" title="Éteint tous les pas, garde les réglages">Effacer les pas</button>
-    <button type="button" class="csbr-btn" data-act="demo" title="Revient aux 8 voies et au rythme d&#39;exemple">Rythme d'exemple</button>
     <select class="csbr-btn csbr-loops" data-act="loops" aria-label="Boucles prêtes" title="110 boucles : 11 styles × 10 boucles. Change le tempo et les voies."></select>
     <label class="csbr-field" title="Coché : pendant la lecture, une nouvelle boucle s'installe progressivement (voies, tempo, potentiomètres et pas). Décoché : elle démarre directement."><input type="checkbox" data-act="fondu"/> Transition</label>
     <select class="csbr-btn" data-act="fondu-duree" aria-label="Durée de la transition" hidden=""><option value="2">en 2 mesures</option><option value="4" selected="">en 4 mesures</option><option value="8">en 8 mesures</option><option value="16">en 16 mesures</option></select>
@@ -1310,7 +1309,6 @@ html,body{margin:0;padding:0;background:transparent}
       };
     })();
 
-    $('[data-act="demo"]').onclick = function () { replaceAll({ bpm: 110, master: 80, tracks: demo() }); status("Rythme d'exemple rechargé."); };
     /* ---------- Fichier CSV / texte ----------
        Format (séparateur « ; », comme Excel en français) :
          boite-a-rythme;1
