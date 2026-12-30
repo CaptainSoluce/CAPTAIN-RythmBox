@@ -63,6 +63,8 @@ html,body{margin:0;padding:0;background:transparent}
 .csbr-p input{width:100%;accent-color:var(--acc);height:14px}
 .csbr-p span{font-size:11px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .csbr-p b{color:var(--txt);font-weight:600}
+.csbr-p.is-pil input{accent-color:var(--on)}
+.csbr-p.is-pil span,.csbr-p.is-pil b{color:var(--on)}
 .csbr-foot{margin-top:8px;border-top:1px solid var(--line);padding-top:8px}
 .csbr-foot label{display:block;font-size:11px;color:var(--mut);margin-bottom:4px}
 .csbr-foot select{width:100%;background:#262c34;border:1px solid var(--line);border-radius:6px;padding:5px}
@@ -103,7 +105,7 @@ html,body{margin:0;padding:0;background:transparent}
     <label class="csbr-field" data-pil="champ-force">Intensité <select data-pil="force"><option value="0.5">Discrète</option><option value="1" selected="">Normale</option><option value="1.6">Marquée</option></select></label>
     <label class="csbr-field" data-pil="champ-vers" hidden="">Vers <select data-pil="vers"><option value="proche">Un tempo proche</option><option value="meme">Le même style</option><option value="hasard">Au hasard</option></select></label>
     <button type="button" class="csbr-btn" data-pil="go">✈ Lancer le pilote</button>
-    <div class="csbr-pil-txt" data-pil="txt">Le pilote bouge les boutons pendant la lecture. Vous gardez la main : un réglage que vous touchez n'est plus piloté.</div>
+    <div class="csbr-pil-txt" data-pil="txt">Le pilote bouge les boutons pendant la lecture. Un potentiomètre bleu est en train d'être piloté. Vous gardez la main : un réglage que vous touchez n'est plus piloté.</div>
   </div>
   <div class="csbr-tracks"></div>
   <div class="csbr-help">
@@ -845,7 +847,7 @@ html,body{margin:0;padding:0;background:transparent}
         var row = el("label", "csbr-p"); row.title = q.h;
         var inp = el("input"); inp.type = "range"; inp.min = q.min; inp.max = q.max; inp.step = 1; inp.value = t.p[q.k];
         var lab = el("span"); lab.appendChild(document.createTextNode(q.l + " ")); var val = el("b", null, q.f(t.p[q.k])); lab.appendChild(val);
-        refs[q.k] = { inp: inp, val: val };
+        refs[q.k] = { inp: inp, val: val, row: row };
         inp.oninput = function () {
           pilote.lacher(t, q.k);
           t.p[q.k] = Number(inp.value); val.textContent = q.f(t.p[q.k]); apply(t, q.k);
@@ -980,6 +982,20 @@ html,body{margin:0;padding:0;background:transparent}
           if (k === "len") t.el.steps.forEach(function (b) { b.paint(); });
         }
       }
+      // Potentiomètre bleu : il glisse en ce moment, ou vient de changer d'un coup (visible une seconde).
+      var allumes = [], eclairs = [];
+      function marquer() {
+        var x = ici(), h = Date.now(), l = [];
+        eclairs = eclairs.filter(function (e) { return e.f > h; });
+        if (actif) {
+          rampes.forEach(function (r) { if (x >= r.d0 && r.a !== null && r.a !== r.b && r.t.el) l.push(r.t.el.refs[r.k].row); });
+          eclairs.forEach(function (e) { if (e.t.el) l.push(e.t.el.refs[e.k].row); });
+        }
+        allumes.forEach(function (n) { if (l.indexOf(n) < 0) n.classList.remove("is-pil"); });
+        l.forEach(function (n) { n.classList.add("is-pil"); });
+        allumes = l;
+      }
+      function dUnCoup(t, k, v) { var a = t.p[k]; regler(t, k, v); if (t.p[k] !== a) eclairs.push({ t: t, k: k, f: Date.now() + 1000 }); }
       function muet(t, m) {
         t.mute = m;
         if (t.el) { t.el.bM.classList.toggle("is-on", m); t.el.col.classList.toggle("is-muted", m); }
@@ -1165,10 +1181,10 @@ html,body{margin:0;padding:0;background:transparent}
           GLISSE.forEach(function (k) {
             if (t.p[k] === b.p[k]) return;
             // Une note qui glisserait sonnerait faux : la hauteur change d'un coup, au milieu du passage.
-            if (k === "tune") le(mid, function () { if (tracks.indexOf(t) >= 0 && !tenu(t, k)) regler(t, k, b.p[k]); });
+            if (k === "tune") le(mid, function () { if (tracks.indexOf(t) >= 0 && !tenu(t, k)) dUnCoup(t, k, b.p[k]); });
             else vers(t, k, b.p[k], m, D);
           });
-          le(mid, function () { if (tracks.indexOf(t) < 0) return; FIXES.forEach(function (k) { if (!tenu(t, k)) regler(t, k, b.p[k]); }); pas(t, b.steps); if (t.mute && !tenu(t, "mute")) muet(t, false); });
+          le(mid, function () { if (tracks.indexOf(t) < 0) return; FIXES.forEach(function (k) { if (!tenu(t, k)) dUnCoup(t, k, b.p[k]); }); pas(t, b.steps); if (t.mute && !tenu(t, "mute")) muet(t, false); });
         });
         // Les basses et grosses caisses s'échangent au milieu, comme dans un mix ; le reste entre et sort une voie à la fois.
         var court = Math.max(1, D / 8), sorties = libres.filter(function (t) { return groupe(t) !== "b"; });
@@ -1220,7 +1236,7 @@ html,body{margin:0;padding:0;background:transparent}
           (ui("mode").value === "enchainer" ? enchainer : evoluer)();
           var x = suite.filter(function (s) { return s.m <= clock.bar; }); suite = suite.filter(function (s) { return s.m > clock.bar; });
           x.forEach(function (s) { s.f(); });
-        } catch (e) { rampes = []; suite = []; cible = null; actif = false; afficher(); dire("Le pilote s'est arrêté sur une erreur. La lecture continue."); if (window.console) console.error(e); }
+        } catch (e) { rampes = []; suite = []; cible = null; actif = false; marquer(); afficher(); dire("Le pilote s'est arrêté sur une erreur. La lecture continue."); if (window.console) console.error(e); }
       }
       function afficher() {
         var e = ui("mode").value === "enchainer";
@@ -1236,7 +1252,7 @@ html,body{margin:0;padding:0;background:transparent}
       }
       function arreter(silence) {
         if (!actif) return;
-        conclure(); actif = false; afficher(); save();
+        conclure(); eclairs = []; actif = false; marquer(); afficher(); save();
         if (!silence) dire("Pilote arrêté. Le rythme reste tel qu'il est ; « Annuler » rend celui de départ.");
       }
       LOOPS.forEach(function (st, i) { var o = el("option", null, st.s); o.value = i; ui("vers").appendChild(o); });
@@ -1245,11 +1261,11 @@ html,body{margin:0;padding:0;background:transparent}
       ui("vers").onchange = function () { recentes = []; };
       afficher();
       return {
-        mesure: mesure, glisser: function () { if (actif) glisser(); }, arreter: arreter,
+        mesure: mesure, glisser: function () { if (actif) { glisser(); marquer(); } }, arreter: arreter,
         // Le visiteur a changé tout le rythme : le pilote repart de là.
         recaler: function () { if (actif) recaler(); },
         // Le visiteur a touché un bouton : le pilote ne s'en occupe plus.
-        lacher: function (t, k) { if (!actif) return; (t.main = t.main || {})[k] = true; if (k === "mute") t.coupee = false; rampes = rampes.filter(function (r) { return r.t !== t || r.k !== k; }); if (k === "vol") t.entre = t.sort = false; },
+        lacher: function (t, k) { if (!actif) return; (t.main = t.main || {})[k] = true; if (k === "mute") t.coupee = false; rampes = rampes.filter(function (r) { return r.t !== t || r.k !== k; }); if (k === "vol") t.entre = t.sort = false; eclairs = eclairs.filter(function (e) { return e.t !== t || e.k !== k; }); marquer(); },
         actif: function () { return actif; },
         etat: function () { return { rampes: rampes.length, suite: suite.length, phase: phase, fin: fin, cible: cible && cible.x.cle, tour: tour }; }
       };
