@@ -71,6 +71,12 @@ html,body{margin:0;padding:0;background:transparent}
 .csbr-add:disabled{opacity:.35;cursor:not-allowed}
 .csbr-loops{max-width:260px;background:#262c34}
 .csbr-loops optgroup{font-weight:700}
+.csbr-pil{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:10px}
+.csbr-pil [hidden]{display:none}
+.csbr-pil b{font-size:14px}
+.csbr-pil select{max-width:210px;background:#262c34;border:1px solid var(--line);border-radius:6px;padding:5px;color:var(--txt)}
+.csbr-pil .csbr-btn.is-on{background:var(--on);border-color:var(--on);color:#111;font-weight:700}
+.csbr-pil-txt{flex:1 1 100%;color:var(--mut);font-size:12px;min-height:32px}
 .csbr-help{color:var(--mut);font-size:12px;margin-top:6px}
 .csbr-help i{display:inline-block;width:10px;height:10px;border-radius:2px;vertical-align:-1px;margin:0 3px}
 </style>
@@ -90,6 +96,15 @@ html,body{margin:0;padding:0;background:transparent}
     <input type="file" accept=".csv,.txt,.json,text/csv,text/plain,application/json" data-act="file" hidden=""/>
   </div>
   <div class="csbr-status" aria-live="polite"></div>
+  <div class="csbr-pil">
+    <b>Pilote automatique</b>
+    <label class="csbr-field">Mode <select data-pil="mode"><option value="evoluer">Faire évoluer la boucle</option><option value="enchainer">Enchaîner les boucles</option></select></label>
+    <label class="csbr-field"><span data-pil="lib-duree">Change toutes les</span> <select data-pil="duree"><option value="2">2 mesures</option><option value="4">4 mesures</option><option value="8" selected="">8 mesures</option><option value="16">16 mesures</option><option value="32">32 mesures</option></select></label>
+    <label class="csbr-field" data-pil="champ-force">Intensité <select data-pil="force"><option value="0.5">Discrète</option><option value="1" selected="">Normale</option><option value="1.6">Marquée</option></select></label>
+    <label class="csbr-field" data-pil="champ-vers" hidden="">Vers <select data-pil="vers"><option value="proche">Un tempo proche</option><option value="meme">Le même style</option><option value="hasard">Au hasard</option></select></label>
+    <button type="button" class="csbr-btn" data-pil="go">✈ Lancer le pilote</button>
+    <div class="csbr-pil-txt" data-pil="txt">Le pilote bouge les boutons pendant la lecture. Vous gardez la main : un réglage que vous touchez n'est plus piloté.</div>
+  </div>
   <div class="csbr-tracks"></div>
   <div class="csbr-help">
     Clic sur un pas : <i style="background:#3fb6ff"></i>actif → <i style="background:#ff8a1f"></i>accentué → éteint.
@@ -677,9 +692,27 @@ html,body{margin:0;padding:0;background:transparent}
     }
 
     /* ---------- Séquenceur (planification à l'avance, horloge audio) ---------- */
+    var clock = { next: 0, pos: 0, bar: 0 }, glisse = 0;
     function stepDur(t) { return 60 / state.bpm / 4 / RATES[t.p.rate]; }
     function tick() {
-      var ahead = ctx.currentTime + 0.12, solo = tracks.some(function (t) { return t.solo; });
+      var ahead = ctx.currentTime + 0.12;
+      // Au début d'une mesure, on joue d'abord tout ce qui la précède, puis on laisse le pilote agir.
+      while (clock.next < ahead) {
+        if (clock.pos === 0) {
+          planifier(clock.next - 1e-4);
+          t0 = clock.next;
+          tracks.forEach(function (t) { if (Math.abs(t.next - t0) < stepDur(t) / 2) t.next = t0; });
+          pilote.mesure();
+        }
+        clock.next += 60 / state.bpm / 4;
+        clock.pos = (clock.pos + 1) % STEPS;
+        if (clock.pos === 0) clock.bar++;
+      }
+      planifier(ahead);
+      if (++glisse % 3 === 0) pilote.glisser();
+    }
+    function planifier(ahead) {
+      var solo = tracks.some(function (t) { return t.solo; });
       tracks.forEach(function (t) {
         var guard = 0;
         while (t.next < ahead && guard++ < 64) {
@@ -710,7 +743,7 @@ html,body{margin:0;padding:0;background:transparent}
     // Une voie ajoutée en cours de lecture se cale sur la grille de départ.
     function syncTrack(t) {
       if (!playing) return;
-      var d = stepDur(t), n = Math.ceil((ctx.currentTime + 0.03 - t0) / d);
+      var d = stepDur(t), n = Math.max(0, Math.ceil((ctx.currentTime + 0.03 - t0) / d));
       t.next = t0 + n * d; t.pos = n % t.p.len;
     }
     function start() {
@@ -718,6 +751,7 @@ html,body{margin:0;padding:0;background:transparent}
       ctx.resume();
       t0 = ctx.currentTime + 0.06;
       tracks.forEach(function (t) { t.pos = 0; t.next = t0; });
+      clock.next = t0; if (clock.pos) { clock.pos = 0; clock.bar++; }
       playing = true; tick();
       timer = setInterval(tick, 25);
       raf = requestAnimationFrame(draw);
@@ -747,7 +781,7 @@ html,body{margin:0;padding:0;background:transparent}
       bX.disabled = tracks.length <= 1;
       [bPlay, bM, bS, bX].forEach(function (b) { head.appendChild(b); });
       bPlay.onclick = function () { audition(t); };
-      bM.onclick = function () { t.mute = !t.mute; bM.classList.toggle("is-on", t.mute); col.classList.toggle("is-muted", t.mute); save(); };
+      bM.onclick = function () { pilote.lacher(t, "mute"); t.mute = !t.mute; bM.classList.toggle("is-on", t.mute); col.classList.toggle("is-muted", t.mute); save(); };
       bS.onclick = function () { t.solo = !t.solo; bS.classList.toggle("is-on", t.solo); save(); };
       bX.onclick = function () { removeTrack(t); };
       col.appendChild(head);
@@ -768,12 +802,14 @@ html,body{margin:0;padding:0;background:transparent}
       });
       body.appendChild(stepsBox);
 
-      var params = el("div", "csbr-params");
+      var params = el("div", "csbr-params"), refs = {};
       PARAMS.forEach(function (q) {
         var row = el("label", "csbr-p"); row.title = q.h;
         var inp = el("input"); inp.type = "range"; inp.min = q.min; inp.max = q.max; inp.step = 1; inp.value = t.p[q.k];
         var lab = el("span"); lab.appendChild(document.createTextNode(q.l + " ")); var val = el("b", null, q.f(t.p[q.k])); lab.appendChild(val);
+        refs[q.k] = { inp: inp, val: val };
         inp.oninput = function () {
+          pilote.lacher(t, q.k);
           t.p[q.k] = Number(inp.value); val.textContent = q.f(t.p[q.k]); apply(t, q.k);
           if (q.k === "len") steps.forEach(function (b) { b.paint(); });
           save();
@@ -794,7 +830,7 @@ html,body{margin:0;padding:0;background:transparent}
       sel.onchange = function () { t.voice = sel.value; head.firstChild.textContent = "Voie " + (i + 1) + " · " + VOICES[t.voice].nom; audition(t); save(); };
       foot.appendChild(lbl); foot.appendChild(sel); col.appendChild(foot);
 
-      t.el = { col: col, steps: steps }; t.ph = null;
+      t.el = { col: col, steps: steps, refs: refs, bM: bM }; t.ph = null;
       return col;
     }
 
@@ -827,7 +863,7 @@ html,body{margin:0;padding:0;background:transparent}
       tracks.forEach(disposeNodes);
       tracks = data.tracks; state.bpm = data.bpm; state.master = data.master;
       tracks.forEach(function (t) { buildNodes(t); syncTrack(t); });
-      syncGlobals(); renderAll(); save();
+      syncGlobals(); renderAll(); save(); pilote.recaler();
     }
     function syncGlobals() {
       $('[data-g="bpm"]').value = state.bpm;
@@ -869,9 +905,310 @@ html,body{margin:0;padding:0;background:transparent}
     };
     undoBtn.onclick = function () {
       var d = sanitize(undoState); if (!d) return;
+      pilote.arreter(true);
       replaceAll(d); undoState = null; undoBtn.hidden = true; loopSel.value = "";
       status("Rythme précédent rétabli.");
     };
+
+    /* ---------- Pilote automatique ----------
+       Deux modes, calculés dans la page, sans service extérieur :
+       « evoluer »  : la boucle garde son identité, le pilote ajoute ou coupe des voies et tourne les boutons ;
+       « enchainer » : passage progressif d'une boucle prête à une autre (tempo, voies, réglages).
+       Tout changement de structure tombe sur un début de mesure. Un réglage touché à la main n'est plus piloté. */
+    var pilote = (function () {
+      var actif = false, rampes = [], suite = [], phase = 0, debut = 0, cible = null, fin = 0, recentes = [], tour = 0;
+      var GLISSE = ["fx2", "fx1", "val", "swing", "send", "drive", "res", "cut", "acc", "pan", "snap", "att", "dec", "tune", "echo", "rev", "dly", "vol"];
+      var FIXES = ["len", "rate", "fx3"]; // sans valeur intermédiaire utile : changés d'un coup, au début d'une mesure
+      var P = {}; PARAMS.forEach(function (q) { P[q.k] = q; });
+      var ui = function (n) { return $('[data-pil="' + n + '"]'); };
+      var dire = function (s) { ui("txt").textContent = s || ""; };
+      var nom = function (t) { return VOICES[t.voice].nom.toLowerCase(); };
+      var groupe = function (t) { return VOICES[t.voice].g; };
+      var hasard = function (a) { return a[Math.floor(Math.random() * a.length)]; };
+      var melange = function (a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), x = a[i]; a[i] = a[j]; a[j] = x; } return a; };
+      var ici = function () { return clock.bar + clock.pos / STEPS; };
+      var longueur = function () { return Number(ui("duree").value) || 8; };
+      var force = function () { return Number(ui("force").value) || 1; };
+
+      /* --- Gestes sur les boutons (son et affichage ensemble) --- */
+      function regler(t, k, v) {
+        v = clamp(v, P[k].min, P[k].max, P[k].d);
+        if (t.p[k] === v) return;
+        t.p[k] = v; apply(t, k);
+        if (t.el) {
+          var r = t.el.refs[k]; r.inp.value = v; r.val.textContent = P[k].f(v);
+          if (k === "len") t.el.steps.forEach(function (b) { b.paint(); });
+        }
+      }
+      function muet(t, m) {
+        t.mute = m;
+        if (t.el) { t.el.bM.classList.toggle("is-on", m); t.el.col.classList.toggle("is-muted", m); }
+      }
+      function pas(t, s) { t.steps = s.slice(); if (t.el) t.el.steps.forEach(function (b) { b.paint(); }); }
+      function numeroter() {
+        tracks.forEach(function (t, i) { if (t.el) t.el.col.querySelector(".csbr-num").textContent = "Voie " + (i + 1) + " · " + VOICES[t.voice].nom; });
+        $('[data-info="count"]').textContent = tracks.length + " / " + MAX + " voies";
+        var add = $(".csbr-add"); if (add) add.disabled = tracks.length >= MAX;
+      }
+      function entrer(t) {
+        if (tracks.length >= MAX) return false;
+        tracks.push(t); buildNodes(t); syncTrack(t);
+        $(".csbr-tracks").insertBefore(renderTrack(t, tracks.length - 1), $(".csbr-add"));
+        numeroter(); return true;
+      }
+      function sortir(t) {
+        var i = tracks.indexOf(t); if (i < 0 || tracks.length <= 1) return;
+        rampes = rampes.filter(function (r) { return r.t !== t; });
+        if (t.el) t.el.col.remove();
+        disposeNodes(t); t.el = null; tracks.splice(i, 1); numeroter();
+      }
+      function tenu(t, k) { return t.main && t.main[k]; }
+      function vers(t, k, b, d0, duree, apres) {
+        if (tenu(t, k)) return;
+        rampes = rampes.filter(function (r) { return r.t !== t || r.k !== k; });
+        rampes.push({ t: t, k: k, a: null, b: clamp(b, P[k].min, P[k].max, P[k].d), d0: d0, d1: d0 + duree, apres: apres });
+      }
+      function glisser() {
+        var x = ici(), finies = [];
+        rampes.forEach(function (r) {
+          if (x < r.d0) return;
+          if (r.a === null) r.a = r.t.p[r.k];
+          var f = Math.min(1, (x - r.d0) / (r.d1 - r.d0));
+          regler(r.t, r.k, r.a + (r.b - r.a) * f);
+          if (f === 1) finies.push(r);
+        });
+        if (!finies.length) return;
+        rampes = rampes.filter(function (r) { return finies.indexOf(r) < 0; });
+        finies.forEach(function (r) { if (r.apres) r.apres(); });
+      }
+      function le(mesure, fn) { suite.push({ m: mesure, f: fn }); }
+
+      /* --- Repères : l'état de départ de chaque voie --- */
+      function noter(t) { t.o = { p: Object.assign({}, t.p), steps: t.steps.slice() }; t.coupee = false; t.varie = false; }
+      function recaler() {
+        rampes = []; suite = []; cible = null; phase = 0; debut = clock.bar + (clock.pos ? 1 : 0); fin = debut;
+        tracks.forEach(function (t) { noter(t); t.main = null; t.ajoutee = false; });
+      }
+      // Termine proprement ce qui est en cours : ni voie muette ni voie à moitié entrée après l'arrêt.
+      function conclure() {
+        suite.filter(function (s) { return s.f.retablir; }).forEach(function (s) { s.f(); });
+        tracks.slice().forEach(function (t) {
+          if (t.coupee) { muet(t, false); t.coupee = false; }
+          var v = rampes.filter(function (r) { return r.t === t && r.k === "vol"; })[0];
+          if (t.sort) sortir(t); else if (v && t.entre) regler(t, "vol", v.b);
+          t.entre = t.sort = false;
+        });
+        rampes = []; suite = []; cible = null;
+      }
+
+      /* --- Mode 1 : faire évoluer --- */
+      function styleCourant() {
+        if (loopSel.value) return Number(loopSel.value.split("-")[0]);
+        var m = 0, e = 1e9;
+        LOOPS.forEach(function (st, i) { st.l.forEach(function (L) { var d = Math.abs(L[1] - state.bpm); if (d < e) { e = d; m = i; } }); });
+        return m;
+      }
+      function voieNouvelle() {
+        var la = tracks.map(function (t) { return t.voice; }), c = [], st = styleCourant();
+        LOOPS[st].l.forEach(function (L) { L[3].forEach(function (v) { if (la.indexOf(v[0]) < 0 && VOICES[v[0]].g !== "b") c.push([v, L[2]]); }); });
+        if (!c.length) return null;
+        var x = hasard(c), t = makeTrack(x[0][0], x[0][1], Object.assign({ swing: x[1] }, x[0][2] || {}));
+        // Le swing suit celui de la boucle en cours, sinon la voie sonnerait décalée.
+        t.p.swing = tracks[0].p.swing; t.p.vol = Math.min(t.p.vol, 60);
+        return t;
+      }
+      function audibles() { return tracks.filter(function (t) { return !t.mute && !t.sort && t.p.vol > 0; }); }
+      function ajouter(n, dits) {
+        if (tracks.filter(function (t) { return t.ajoutee; }).length >= 1 + Math.round(2 * force())) return;
+        var t = voieNouvelle(); if (!t) return;
+        var v = t.p.vol; noter(t); t.o.p.vol = v; t.p.vol = 0; t.ajoutee = t.entre = true;
+        if (!entrer(t)) return;
+        vers(t, "vol", v, debut, Math.max(1, n / 2), function () { t.entre = false; });
+        dits.push("ajoute une voie (" + nom(t) + ")");
+      }
+      function retirer(n, dits) {
+        var a = tracks.filter(function (t) { return t.ajoutee && !t.sort; })[0]; if (!a) return;
+        a.sort = true; a.entre = false; vers(a, "vol", 0, debut, Math.max(1, n / 2), function () { sortir(a); });
+        if (!rampes.some(function (r) { return r.t === a && r.k === "vol"; })) a.sort = false; // volume tenu à la main
+        else dits.push("retire une voie (" + nom(a) + ")");
+      }
+      function tourner(nb, n, dits) {
+        var f = force(), r = function (a, b) { return (a + Math.random() * (b - a)) * f; };
+        var gestes = [
+          ["ferme le filtre", "cut", function (t) { return Math.max(35, t.o.p.cut - r(20, 38)); }, "scptx"],
+          ["ajoute de l'écho", "echo", function (t) { return Math.min(70, t.o.p.echo + r(15, 35)); }, "scptx"],
+          ["ajoute du delay", "dly", function (t) { return Math.min(65, t.o.p.dly + r(15, 35)); }, "sptx"],
+          ["ajoute de la réverbération", "rev", function (t) { return Math.min(70, t.o.p.rev + r(15, 40)); }, "sptx"],
+          ["déplace dans la stéréo", "pan", function (t) { return t.o.p.pan + (Math.random() < 0.5 ? -1 : 1) * r(20, 45); }, "cptx"],
+          ["change la durée", "dec", function (t) { return t.o.p.dec + (Math.random() < 0.5 ? -1 : 1) * r(8, 18); }, "bscptx"],
+          ["sature", "drive", function (t) { return Math.min(Math.max(70, t.o.p.drive), t.o.p.drive + r(10, 25)); }, "bsx"],
+          ["joue moins souvent", "val", function (t) { return Math.max(55, t.o.p.val - r(12, 28)); }, "cp"],
+          ["change la hauteur", "tune", function (t) { return t.o.p.tune + hasard([-5, -3, 3, 5]); }, "pt"]
+        ];
+        melange(gestes).some(function (g) {
+          if (nb <= 0) return true;
+          var c = audibles().filter(function (t) { return g[3].indexOf(groupe(t)) >= 0 && !tenu(t, g[1]) && !t.entre; });
+          if (!c.length) return false;
+          var t = hasard(c); vers(t, g[1], g[2](t), debut, n); dits.push(g[0] + " (" + nom(t) + ")"); nb--;
+          return false;
+        });
+      }
+      function varier(dits) {
+        var c = audibles().filter(function (t) { return "cpt".indexOf(groupe(t)) >= 0 && !t.varie && !t.entre; }); if (!c.length) return;
+        var t = hasard(c), s = t.steps.slice(), libres = [];
+        s.forEach(function (x, i) { if (!x && i % 4) libres.push(i); });
+        if (!libres.length) return;
+        melange(libres).slice(0, 1 + Math.round(force())).forEach(function (i) { s[i] = 1; });
+        t.varie = true; t.pasPilote = s.join(); pas(t, s); dits.push("change le motif (" + nom(t) + ")");
+      }
+      function respirer(dits, n) {
+        var c = audibles().filter(function (t) { return !tenu(t, "mute"); }), nb = Math.min(c.length - 2, Math.round(1 + force()));
+        if (nb < 1) return;
+        var k = c.filter(function (t) { return groupe(t) === "b"; }), reste = melange(c.filter(function (t) { return groupe(t) !== "b"; }));
+        // La grosse caisse ne s'arrête que la première moitié de la phrase.
+        var coupes = (force() >= 1 && Math.random() < 0.5 ? k.slice(0, 1) : []).concat(reste).slice(0, nb);
+        coupes.forEach(function (t) {
+          muet(t, true); t.coupee = true;
+          if (groupe(t) === "b") le(debut + Math.max(1, n / 2), function () { if (t.coupee) { muet(t, false); t.coupee = false; } });
+        });
+        dits.push("coupe le son (" + coupes.map(nom).join(", ") + ")");
+      }
+      function revenir(n, dits) {
+        tracks.forEach(function (t) {
+          if (t.coupee) { muet(t, false); t.coupee = false; }
+          if (t.varie) { if (t.steps.join() === t.pasPilote) pas(t, t.o.steps); t.varie = false; }
+          if (!t.entre && !t.sort) GLISSE.forEach(function (k) { if (t.p[k] !== t.o.p[k]) vers(t, k, t.o.p[k], debut, Math.max(1, n / 2)); });
+        });
+        dits.push("revient vers la boucle de départ");
+      }
+      function roulement(m) {
+        var c = audibles().filter(function (t) { return groupe(t) === "s" && !t.entre; }); if (!c.length) return;
+        var t = hasard(c), avant = t.steps.slice(), s = avant.slice();
+        [12, 13, 14, 15].forEach(function (i, j) { s[i] = j === 3 ? 2 : Math.max(1, s[i]); });
+        var retour = function () { if (t.steps.join() === s.join()) pas(t, avant); }; retour.retablir = true;
+        le(m, function () { if (tracks.indexOf(t) >= 0 && t.steps.join() === avant.join()) pas(t, s); }); le(m + 1, retour);
+      }
+      function evoluer() {
+        if (clock.bar < fin) return;
+        var n = longueur(), f = force(), dits = [];
+        debut = clock.bar; fin = debut + n;
+        if (phase === 0) { ajouter(n, dits); tourner(Math.round(f), n, dits); }
+        else if (phase === 1) { varier(dits); if (f >= 1) ajouter(n, dits); tourner(Math.round(2 * f), n, dits); }
+        else if (phase === 2) { respirer(dits, n); tourner(1, n, dits); }
+        else { revenir(n, dits); retirer(n, dits); }
+        if (n >= 2 && phase !== 2 && Math.random() < 0.55 * f) roulement(fin - 1);
+        phase = (phase + 1) % 4;
+        dire("Le pilote " + (dits.join(" ; ") || "laisse tourner") + ".");
+      }
+
+      /* --- Mode 2 : enchaîner --- */
+      function choisir() {
+        var ou = ui("vers").value, cur = loopSel.value, st = styleCourant(), c = [];
+        LOOPS.forEach(function (S, i) { S.l.forEach(function (L, j) {
+          var cle = i + "-" + j; if (cle === cur || recentes.indexOf(cle) >= 0) return;
+          if (ou === "meme" ? i !== st : ou !== "proche" && ou !== "hasard" && Number(ou) !== i) return;
+          c.push({ cle: cle, L: L, s: S.s, e: Math.abs(L[1] - state.bpm) });
+        }); });
+        if (ou === "proche") { var pr = c.filter(function (x) { return x.e <= 10; }); c = pr.length ? pr : c.sort(function (a, b) { return a.e - b.e; }).slice(0, 5); }
+        var x = hasard(c); recentes.push(x.cle); recentes = recentes.slice(-6); return x;
+      }
+      function partir() {
+        var x = choisir(), D = longueur(), m = clock.bar, B = loopData(x.L).tracks, mid = m + D / 2, libres = tracks.slice();
+        rampes = []; suite = []; tour++;
+        tracks.forEach(function (t) { t.main = null; t.coupee = t.varie = t.entre = t.sort = false; });
+        cible = { x: x, B: B, m: m, D: D, de: state.bpm, liens: [] }; fin = m + D;
+        var entrees = [], graves = [];
+        B.forEach(function (b) {
+          var i = libres.findIndex(function (t) { return t.voice === b.voice; });
+          if (i < 0) { (groupe(b) === "b" ? graves : entrees).push(b); cible.liens.push({ b: b, t: null }); return; }
+          var t = libres.splice(i, 1)[0]; cible.liens.push({ b: b, t: t });
+          GLISSE.forEach(function (k) { if (t.p[k] !== b.p[k]) vers(t, k, b.p[k], m, D); });
+          le(mid, function () { if (tracks.indexOf(t) < 0) return; FIXES.forEach(function (k) { if (!tenu(t, k)) regler(t, k, b.p[k]); }); pas(t, b.steps); if (t.mute && !tenu(t, "mute")) muet(t, false); });
+        });
+        // Les basses et grosses caisses s'échangent au milieu, comme dans un mix ; le reste entre et sort une voie à la fois.
+        var court = Math.max(1, D / 8), sorties = libres.filter(function (t) { return groupe(t) !== "b"; });
+        function depart(t, d, dur) { le(d, function () { t.sort = true; }); vers(t, "cut", Math.min(t.p.cut, 35), d, dur); vers(t, "vol", 0, d, dur, function () { sortir(t); }); }
+        libres.filter(function (t) { return groupe(t) === "b"; }).forEach(function (t) { depart(t, mid, court); });
+        sorties.forEach(function (t, i) { depart(t, m + Math.floor(D / 4 + i * (D / 2) / Math.max(1, sorties.length)), Math.max(1, D / 4)); });
+        function arrivee(b, d, dur) {
+          le(d, function () {
+            var l = cible && cible.liens.filter(function (y) { return y.b === b; })[0]; if (!l || l.t) return;
+            var t = makeTrack(b.voice, ""); t.steps = b.steps.slice(); t.p = Object.assign({}, b.p, { vol: 0 }); t.entre = true;
+            if (!entrer(t)) return;
+            l.t = t; vers(t, "vol", b.p.vol, d, dur, function () { t.entre = false; });
+          });
+        }
+        graves.forEach(function (b) { arrivee(b, mid, court); });
+        entrees.forEach(function (b, i) { arrivee(b, m + Math.floor(i * (D * 0.625) / Math.max(1, entrees.length)), Math.max(1, D / 4)); });
+        dire("Passage vers « " + x.L[0] + " » (" + x.s + ") en " + D + " mesures : " + state.bpm + " → " + x.L[1] + " BPM.");
+      }
+      function arriver() {
+        var c = cible; rampes = []; suite = []; cible = null;
+        tracks.slice().forEach(function (t) { if (!c.liens.some(function (l) { return l.t === t; })) sortir(t); });
+        c.liens.forEach(function (l) {
+          if (!l.t || tracks.indexOf(l.t) < 0) { l.t = makeTrack(l.b.voice, ""); if (!entrer(l.t)) return; }
+          PARAMS.forEach(function (q) { if (!tenu(l.t, q.k)) regler(l.t, q.k, l.b.p[q.k]); });
+          l.t.entre = l.t.sort = false;
+        });
+        // Une voie supprimée trop tôt faute d'autre voie est retirée ici.
+        tracks.slice().forEach(function (t) { if (!c.liens.some(function (l) { return l.t === t; })) sortir(t); });
+        tracks.sort(function (a, b) { var r = function (t) { return c.liens.findIndex(function (l) { return l.t === t; }); }; return r(a) - r(b); });
+        tracks.forEach(function (t) { $(".csbr-tracks").insertBefore(t.el.col, $(".csbr-add")); noter(t); });
+        numeroter(); loopSel.value = c.x.cle; fin = clock.bar + longueur();
+        dire("« " + c.x.L[0] + " » (" + c.x.s + ") est en place à " + state.bpm + " BPM.");
+      }
+      function enchainer() {
+        if (cible) {
+          var f = Math.min(1, (clock.bar - cible.m + 1) / cible.D), b = Math.round(cible.de + (cible.x.L[1] - cible.de) * f);
+          if (b !== state.bpm) { state.bpm = b; syncGlobals(); }
+          if (clock.bar >= fin) arriver();
+        } else if (clock.bar >= fin) partir();
+      }
+
+      /* --- Appelé par le séquenceur au début de chaque mesure --- */
+      function mesure() {
+        if (!actif) return;
+        // Une panne du pilote ne doit jamais couper la musique.
+        try {
+          tracks.forEach(function (t) { if (!t.o) noter(t); }); // voies ajoutées à la main
+          glisser();
+          (ui("mode").value === "enchainer" ? enchainer : evoluer)();
+          var x = suite.filter(function (s) { return s.m <= clock.bar; }); suite = suite.filter(function (s) { return s.m > clock.bar; });
+          x.forEach(function (s) { s.f(); });
+        } catch (e) { rampes = []; suite = []; cible = null; actif = false; afficher(); dire("Le pilote s'est arrêté sur une erreur. La lecture continue."); if (window.console) console.error(e); }
+      }
+      function afficher() {
+        var e = ui("mode").value === "enchainer";
+        ui("champ-force").hidden = e; ui("champ-vers").hidden = !e;
+        ui("lib-duree").textContent = e ? "Passage en" : "Change toutes les";
+        var b = ui("go"); b.textContent = actif ? "■ Arrêter le pilote" : "✈ Lancer le pilote"; b.classList.toggle("is-on", actif); b.setAttribute("aria-pressed", String(actif));
+      }
+      function lancer() {
+        undoState = serialize(); undoBtn.hidden = false; recentes = [];
+        if (!playing) start(); // le pilote agit à partir de la mesure suivante
+        if (!playing) return;
+        actif = true; recaler(); afficher(); dire("Le pilote prend la main à la prochaine mesure.");
+      }
+      function arreter(silence) {
+        if (!actif) return;
+        conclure(); actif = false; afficher(); save();
+        if (!silence) dire("Pilote arrêté. Le rythme reste tel qu'il est ; « Annuler » rend celui de départ.");
+      }
+      LOOPS.forEach(function (st, i) { var o = el("option", null, st.s); o.value = i; ui("vers").appendChild(o); });
+      ui("go").onclick = function () { actif ? arreter() : lancer(); };
+      ui("mode").onchange = function () { if (actif) { conclure(); recaler(); } afficher(); };
+      ui("vers").onchange = function () { recentes = []; };
+      afficher();
+      return {
+        mesure: mesure, glisser: function () { if (actif) glisser(); }, arreter: arreter,
+        // Le visiteur a changé tout le rythme : le pilote repart de là.
+        recaler: function () { if (actif) recaler(); },
+        // Le visiteur a touché un bouton : le pilote ne s'en occupe plus.
+        lacher: function (t, k) { if (!actif) return; (t.main = t.main || {})[k] = true; if (k === "mute") t.coupee = false; rampes = rampes.filter(function (r) { return r.t !== t || r.k !== k; }); if (k === "vol") t.entre = t.sort = false; },
+        actif: function () { return actif; },
+        etat: function () { return { rampes: rampes.length, suite: suite.length, phase: phase, fin: fin, cible: cible && cible.x.cle, tour: tour }; }
+      };
+    })();
 
     $('[data-act="demo"]').onclick = function () { replaceAll({ bpm: 110, master: 80, tracks: demo() }); status("Rythme d'exemple rechargé."); };
     /* ---------- Fichier CSV / texte ----------
