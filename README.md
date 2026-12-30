@@ -1,8 +1,8 @@
-# CAPTAIN-Rythm
+# CAPTAIN-RythmBox
 
 Compose des rythmes dans le navigateur : tempo, volume, accents, muet et solo, avec enregistrement en CSV. Un outil gratuit de [Captain Soluce](https://www.captainsoluce.fr).
 
-Sur le site : https://www.captainsoluce.fr/captain-rythm
+Sur le site : https://www.captainsoluce.fr/captain-rythmbox
 
 ## Fichiers
 
