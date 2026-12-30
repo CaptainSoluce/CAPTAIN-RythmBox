@@ -89,7 +89,7 @@ html,body{margin:0;padding:0;background:transparent}
     <span class="csbr-field" data-info="count"></span>
     <button type="button" class="csbr-btn" data-act="clear" title="Éteint tous les pas, garde les réglages">Effacer les pas</button>
     <button type="button" class="csbr-btn" data-act="demo" title="Revient aux 8 voies et au rythme d&#39;exemple">Rythme d'exemple</button>
-    <select class="csbr-btn csbr-loops" data-act="loops" aria-label="Boucles prêtes" title="100 boucles : 10 styles × 10 boucles. Change le tempo et les voies."></select>
+    <select class="csbr-btn csbr-loops" data-act="loops" aria-label="Boucles prêtes" title="110 boucles : 11 styles × 10 boucles. Change le tempo et les voies."></select>
     <button type="button" class="csbr-btn" data-act="undo" hidden="" title="Revenir au rythme d&#39;avant le chargement de la boucle">↶ Annuler</button>
     <button type="button" class="csbr-btn" data-act="export" title="Télécharge le rythme dans un fichier CSV (Excel, LibreOffice ou éditeur de texte)">Enregistrer (CSV)</button>
     <button type="button" class="csbr-btn" data-act="import" title="Charge un fichier .csv, .txt ou .json enregistré par cette boîte à rythme">Charger un fichier</button>
@@ -201,7 +201,7 @@ html,body{margin:0;padding:0;background:transparent}
       { k: "vol",   l: "Volume",      min: 0,    max: 100, d: 80,  f: pct, h: "Volume de la voie" }
     ];
 
-    /* ---------- Boucles prêtes : 10 styles × 10 boucles ----------
+    /* ---------- Boucles prêtes : 11 styles × 10 boucles ----------
        Chaque boucle : [nom, BPM, swing, voies]. Une voie : [son, pas, réglages].
        Pas : X = accentué, x = actif, . = éteint. Les réglages absents
        gardent leur valeur par défaut. Les noms sont descriptifs : ce sont des
@@ -330,6 +330,40 @@ html,body{margin:0;padding:0;background:transparent}
         ["Hardcore industriel", 165, 0, [["kick909", F, { drive: 90, fx2: 30, vol: 85 }], ["china", S24, { vol: 40 }], ["cow", "x..x..x...x.....", { fx2: 70, tune: -10, vol: 35 }], ["snare909", S24, { fx1: 40 }]]]
       ] }
     ];
+
+    /* Gabberpop : tout est accordé en la mineur, pour que les voies restent justes entre elles quand le pilote les mélange.
+       notes() crée une voie par hauteur : { demi-tons: pas }. Avec rate 0, un motif de 16 pas dure deux mesures. */
+    function notes(son, hauteurs, reglages) {
+      return Object.keys(hauteurs).map(function (h) { return [son, hauteurs[h], Object.assign({}, reglages, { tune: Number(h) })]; });
+    }
+    var GP = { drive: 85, tune: 3, dec: 54, vol: 80 }; // grosse caisse saturée, accordée sur la
+    // Suite d'accords sur deux mesures : la mineur, fa, do, sol.
+    var ACC = { "0": "X...X...........", "-5": "........X...X..." };
+    var ACC2 = { "0": ".x.x.x.x........", "-5": ".........x.x.x.x" };
+    var BAS = { "0": ".x.x............", "-4": ".....x.x........", "3": ".........x.x....", "-2": ".............x.x" };
+    var BASL = { "0": "X...............", "-4": "....X...........", "3": "........X.......", "-2": "............X..." };
+    LOOPS.push({ s: "Gabberpop", r: "145–178", l: [
+      ["Cathédrale néon", 170, 0, [["kick909", F, GP], ["clap", S24, { rev: 25, vol: 65 }], ["hato", O, { vol: 35 }]]
+        .concat(notes("bass", BAS, { rate: 0, drive: 45, dec: 28, vol: 50 }), notes("stab", ACC, { rate: 0, dec: 66, rev: 45, vol: 48 }))],
+      ["Couplet suspendu", 170, 0, [["sub", "X.........x.....", { tune: 5, vol: 78 }], ["snap", "........X.......", { rev: 50, vol: 74 }], ["tri", "....x.......x...", { rev: 40, vol: 32 }]]
+        .concat(notes("bass", BASL, { rate: 0, dec: 58, snap: 20, vol: 54 }), notes("pluck", { "0": "x.....x.........", "3": "..x.....x.....x.", "7": "....x.....x.....", "10": "............x..." }, { rate: 0, dly: 45, rev: 35, vol: 70 }))],
+      ["Refrain en larmes", 172, 0, [["kick909", F, GP], ["clap", S24, { rev: 25, vol: 65 }], ["ride", O, { vol: 28 }]]
+        .concat(notes("bass", BAS, { rate: 0, drive: 45, dec: 28, vol: 48 }), notes("stab", ACC2, { rate: 0, dec: 48, rev: 25, vol: 36 }), notes("pluck", { "12": "X..x.....x......", "10": "......x.......x.", "7": "....x..x...x....", "15": "........X...x..." }, { rate: 0, snap: 75, dec: 60, dly: 30, rev: 35, vol: 48 }))],
+      ["Demi-tempo", 165, 0, [["kick909", "X.....x...x.....", GP], ["snare909", "........X.......", { rev: 40, vol: 72 }], ["hatc", "x.x.x.xxx.x.x.xx", { vol: 28 }]]
+        .concat(notes("bass", BASL, { rate: 0, drive: 40, dec: 62, vol: 50 }), notes("stab", ACC, { rate: 0, dec: 70, cut: 68, rev: 50, vol: 42 }))],
+      ["Cœur de stade", 155, 0, [["kick909", F, { drive: 95, tune: 3, dec: 62, vol: 80 }], ["clap", S24, { rev: 30, vol: 65 }], ["hato", O, { vol: 32 }]]
+        .concat(notes("acid", { "0": "..xx..xx..xx..xx" }, { drive: 40, dec: 45, vol: 40 }), notes("pluck", { "0": "X..X..X.........", "3": "........X..X....", "-2": "..............X." }, { drive: 45, snap: 85, dec: 55, rev: 30, vol: 42 }), notes("stab", { "0": "X..............." }, { dec: 75, rev: 45, vol: 34 }))],
+      ["Break de minuit", 174, 0, [["kick909", "X.........X.....", { drive: 60, tune: 3, dec: 42, vol: 80 }], ["snare909", "....X..x.x..X..x", { vol: 66 }], ["hatc", H8, { vol: 30 }], ["ride", O, { vol: 20 }]]
+        .concat(notes("bass", BASL, { rate: 0, drive: 30, dec: 60, vol: 52 }), notes("stab", ACC, { rate: 0, att: 30, dec: 72, cut: 72, rev: 55, vol: 42 }), notes("blip", { "0": "x.......x.......", "-5": "...x.......x....", "-2": "......x.......x." }, { rate: 0, dec: 70, dly: 40, rev: 30, vol: 22 }))],
+      ["Montée d'archange", 168, 0, [["kick909", "X...X...X.X.XXXX", { drive: 80, tune: 3, dec: 40, vol: 76 }], ["snare909", "x.x.x.x.xxxxxxXX", { snap: 70, rev: 25, vol: 42 }], ["riser", "X...............", { rate: 0, dec: 72, rev: 30, vol: 35 }]]
+        .concat(notes("stab", { "0": "x.x.x.x.........", "-5": "........x.x.xxxX" }, { rate: 0, dec: 42, rev: 40, vol: 42 }), notes("pluck", { "12": "x.x.x.x.x.x.x.x.", "7": ".x.x.x.x.x.x.x.x" }, { rate: 0, dly: 35, vol: 34 }))],
+      ["Boule de cristal", 160, 0, [["kick909", F, { drive: 55, tune: 3, dec: 48, vol: 80 }], ["clap", S24, { rev: 25, vol: 60 }], ["hato", O, { vol: 34 }], ["hatc", H16, { vol: 18 }]]
+        .concat(notes("bass", BAS, { rate: 0, drive: 30, dec: 28, vol: 46 }), notes("pluck", { "0": "X.....x.....x...", "7": "..x.....x.....x.", "12": "....x.....x.....", "3": ".x.....x.....x.." }, { snap: 60, dec: 48, dly: 40, rev: 30, vol: 36 }))],
+      ["Comptine gabber", 178, 0, [["kick909", F, { drive: 95, tune: 3, dec: 56, vol: 80 }], ["snare909", S24, { drive: 30, vol: 60 }], ["hato", O, { vol: 32 }]]
+        .concat(notes("bass", BAS, { rate: 0, drive: 55, dec: 25, vol: 46 }), notes("blip", { "0": "X.x.........x...", "3": "....X.x.........", "-2": "........X......x", "-5": "..........x...x." }, { rate: 0, dec: 72, dly: 25, rev: 35, vol: 32 }))],
+      ["Premier métro", 145, 0, [["kick909", F, { drive: 40, tune: 3, dec: 50, vol: 80 }], ["hato", O, { vol: 32 }], ["rim", "...x..x....x..x.", { dly: 30, rev: 20, vol: 34 }]]
+        .concat(notes("acid", { "0": "x.xx.xx.x.xx.xx." }, { snap: 35, dec: 40, vol: 36 }), notes("stab", ACC, { rate: 0, att: 20, dec: 68, cut: 70, rev: 50, dly: 20, vol: 40 }), notes("pluck", { "12": "......x.......x.", "7": "...........x...." }, { rate: 0, dly: 50, rev: 45, vol: 36 }))]
+    ] });
 
     /* ---------- État ---------- */
     var state = { bpm: 110, master: 80 };
@@ -692,7 +726,7 @@ html,body{margin:0;padding:0;background:transparent}
     }
 
     /* ---------- Séquenceur (planification à l'avance, horloge audio) ---------- */
-    var clock = { next: 0, pos: 0, bar: 0 }, glisse = 0;
+    var clock = { next: 0, pos: 0, bar: 0 }, bar0 = 0, glisse = 0; // bar0 : mesure qui commence à t0
     function stepDur(t) { return 60 / state.bpm / 4 / RATES[t.p.rate]; }
     function tick() {
       var ahead = ctx.currentTime + 0.12;
@@ -700,9 +734,11 @@ html,body{margin:0;padding:0;background:transparent}
       while (clock.next < ahead) {
         if (clock.pos === 0) {
           planifier(clock.next - 1e-4);
-          t0 = clock.next;
+          t0 = clock.next; bar0 = clock.bar;
           tracks.forEach(function (t) { if (Math.abs(t.next - t0) < stepDur(t) / 2) t.next = t0; });
           pilote.mesure();
+          // Les motifs de 16 pas restent calés sur la mesure, même au demi-tempo (deux mesures par motif).
+          tracks.forEach(function (t) { if (t.p.len === STEPS && Math.abs(t.next - t0) < stepDur(t) / 2) t.pos = Math.round(clock.bar * STEPS * RATES[t.p.rate]) % STEPS; });
         }
         clock.next += 60 / state.bpm / 4;
         clock.pos = (clock.pos + 1) % STEPS;
@@ -744,7 +780,7 @@ html,body{margin:0;padding:0;background:transparent}
     function syncTrack(t) {
       if (!playing) return;
       var d = stepDur(t), n = Math.max(0, Math.ceil((ctx.currentTime + 0.03 - t0) / d));
-      t.next = t0 + n * d; t.pos = n % t.p.len;
+      t.next = t0 + n * d; t.pos = (t.p.len === STEPS ? Math.round(bar0 * STEPS * RATES[t.p.rate]) + n : n) % t.p.len;
     }
     function start() {
       if (!audio()) return;
@@ -752,6 +788,8 @@ html,body{margin:0;padding:0;background:transparent}
       t0 = ctx.currentTime + 0.06;
       tracks.forEach(function (t) { t.pos = 0; t.next = t0; });
       clock.next = t0; if (clock.pos) { clock.pos = 0; clock.bar++; }
+      clock.bar += clock.bar % 2; // un motif de deux mesures repart de son début
+      bar0 = clock.bar;
       playing = true; tick();
       timer = setInterval(tick, 25);
       raf = requestAnimationFrame(draw);
@@ -862,6 +900,8 @@ html,body{margin:0;padding:0;background:transparent}
     function replaceAll(data) {
       tracks.forEach(disposeNodes);
       tracks = data.tracks; state.bpm = data.bpm; state.master = data.master;
+      // Nouveau tempo en cours de lecture : on garde la place dans la mesure et on recale la grille pour toutes les voies.
+      if (playing) { t0 = clock.next - clock.pos * 60 / state.bpm / 4; bar0 = clock.bar; }
       tracks.forEach(function (t) { buildNodes(t); syncTrack(t); });
       syncGlobals(); renderAll(); save(); pilote.recaler();
     }
@@ -883,7 +923,7 @@ html,body{margin:0;padding:0;background:transparent}
     };
     /* ---------- Boucles prêtes ---------- */
     var loopSel = $('[data-act="loops"]'), undoBtn = $('[data-act="undo"]'), undoState = null;
-    loopSel.appendChild(el("option", null, "Boucles prêtes (100)…")).value = "";
+    loopSel.appendChild(el("option", null, "Boucles prêtes (110)…")).value = "";
     LOOPS.forEach(function (st, i) {
       var og = el("optgroup"); og.label = st.s + " · " + st.r + " BPM";
       st.l.forEach(function (L, j) { var o = el("option", null, L[0] + " · " + L[1] + " BPM"); o.value = i + "-" + j; og.appendChild(o); });
@@ -1122,7 +1162,12 @@ html,body{margin:0;padding:0;background:transparent}
           var i = libres.findIndex(function (t) { return t.voice === b.voice; });
           if (i < 0) { (groupe(b) === "b" ? graves : entrees).push(b); cible.liens.push({ b: b, t: null }); return; }
           var t = libres.splice(i, 1)[0]; cible.liens.push({ b: b, t: t });
-          GLISSE.forEach(function (k) { if (t.p[k] !== b.p[k]) vers(t, k, b.p[k], m, D); });
+          GLISSE.forEach(function (k) {
+            if (t.p[k] === b.p[k]) return;
+            // Une note qui glisserait sonnerait faux : la hauteur change d'un coup, au milieu du passage.
+            if (k === "tune") le(mid, function () { if (tracks.indexOf(t) >= 0 && !tenu(t, k)) regler(t, k, b.p[k]); });
+            else vers(t, k, b.p[k], m, D);
+          });
           le(mid, function () { if (tracks.indexOf(t) < 0) return; FIXES.forEach(function (k) { if (!tenu(t, k)) regler(t, k, b.p[k]); }); pas(t, b.steps); if (t.mute && !tenu(t, "mute")) muet(t, false); });
         });
         // Les basses et grosses caisses s'échangent au milieu, comme dans un mix ; le reste entre et sort une voie à la fois.
