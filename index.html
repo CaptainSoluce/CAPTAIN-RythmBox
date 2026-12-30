@@ -79,6 +79,7 @@ html,body{margin:0;padding:0;background:transparent}
 .csbr-pil select{max-width:210px;background:#262c34;border:1px solid var(--line);border-radius:6px;padding:5px;color:var(--txt)}
 .csbr-pil .csbr-btn.is-on{background:var(--on);border-color:var(--on);color:#111;font-weight:700}
 .csbr-pil-txt{flex:1 1 100%;color:var(--mut);font-size:12px;min-height:32px}
+.csbr-field input[type=checkbox]{width:16px;height:16px;accent-color:var(--acc)}
 .csbr-help{color:var(--mut);font-size:12px;margin-top:6px}
 .csbr-help i{display:inline-block;width:10px;height:10px;border-radius:2px;vertical-align:-1px;margin:0 3px}
 </style>
@@ -92,6 +93,8 @@ html,body{margin:0;padding:0;background:transparent}
     <button type="button" class="csbr-btn" data-act="clear" title="Éteint tous les pas, garde les réglages">Effacer les pas</button>
     <button type="button" class="csbr-btn" data-act="demo" title="Revient aux 8 voies et au rythme d&#39;exemple">Rythme d'exemple</button>
     <select class="csbr-btn csbr-loops" data-act="loops" aria-label="Boucles prêtes" title="110 boucles : 11 styles × 10 boucles. Change le tempo et les voies."></select>
+    <label class="csbr-field" title="Coché : pendant la lecture, une nouvelle boucle s'installe progressivement (voies, tempo, potentiomètres et pas). Décoché : elle démarre directement."><input type="checkbox" data-act="fondu"/> Transition</label>
+    <select class="csbr-btn" data-act="fondu-duree" aria-label="Durée de la transition" hidden=""><option value="2">en 2 mesures</option><option value="4" selected="">en 4 mesures</option><option value="8">en 8 mesures</option><option value="16">en 16 mesures</option></select>
     <button type="button" class="csbr-btn" data-act="undo" hidden="" title="Revenir au rythme d&#39;avant le chargement de la boucle">↶ Annuler</button>
     <button type="button" class="csbr-btn" data-act="export" title="Télécharge le rythme dans un fichier CSV (Excel, LibreOffice ou éditeur de texte)">Enregistrer (CSV)</button>
     <button type="button" class="csbr-btn" data-act="import" title="Charge un fichier .csv, .txt ou .json enregistré par cette boîte à rythme">Charger un fichier</button>
@@ -742,6 +745,12 @@ html,body{margin:0;padding:0;background:transparent}
           // Les motifs de 16 pas restent calés sur la mesure, même au demi-tempo (deux mesures par motif).
           tracks.forEach(function (t) { if (t.p.len === STEPS && Math.abs(t.next - t0) < stepDur(t) / 2) t.pos = Math.round(clock.bar * STEPS * RATES[t.p.rate]) % STEPS; });
         }
+        else if (clock.pos % 4 === 0 && pilote.tempo() !== state.bpm) {
+          // Pendant un passage, le tempo glisse à chaque temps : toutes les voies y ont un pas, la grille repart de là.
+          planifier(clock.next - 1e-4);
+          tracks.forEach(function (t) { if (Math.abs(t.next - clock.next) < stepDur(t) / 2) t.next = clock.next; });
+          state.bpm = pilote.tempo(); t0 = clock.next - clock.pos * 60 / state.bpm / 4; syncGlobals();
+        }
         clock.next += 60 / state.bpm / 4;
         clock.pos = (clock.pos + 1) % STEPS;
         if (clock.pos === 0) clock.bar++;
@@ -801,6 +810,7 @@ html,body{margin:0;padding:0;background:transparent}
       playing = false; clearInterval(timer); cancelAnimationFrame(raf); vis = [];
       tracks.forEach(function (t) { playhead(t, null); });
       var b = $('[data-act="play"]'); b.textContent = "▶ Lecture"; b.classList.remove("is-on");
+      pilote.finir();
     }
     function audition(t) {
       if (!audio()) return;
@@ -835,6 +845,7 @@ html,body{margin:0;padding:0;background:transparent}
           b.setAttribute("aria-label", "Voie " + (i + 1) + ", pas " + (j + 1) + " : " + ["éteint", "actif", "accentué"][t.steps[j]]);
         };
         b.onclick = function () {
+          pilote.lacher(t, "steps");
           t.steps[j] = (t.steps[j] + 1) % 3; paint(); save();
           if (t.steps[j] && !playing && ctx) audition(t);
         };
@@ -870,7 +881,7 @@ html,body{margin:0;padding:0;background:transparent}
       sel.onchange = function () { t.voice = sel.value; head.firstChild.textContent = "Voie " + (i + 1) + " · " + VOICES[t.voice].nom; audition(t); save(); };
       foot.appendChild(lbl); foot.appendChild(sel); col.appendChild(foot);
 
-      t.el = { col: col, steps: steps, refs: refs, bM: bM }; t.ph = null;
+      t.el = { col: col, steps: steps, refs: refs, bM: bM, bS: bS }; t.ph = null;
       return col;
     }
 
@@ -937,10 +948,13 @@ html,body{margin:0;padding:0;background:transparent}
         return makeTrack(v[0], v[1], ex);
       }) };
     }
+    var fondu = $('[data-act="fondu"]');
+    fondu.onchange = function () { $('[data-act="fondu-duree"]').hidden = !fondu.checked; };
     loopSel.onchange = function () {
       if (!loopSel.value) return;
       var ij = loopSel.value.split("-"), st = LOOPS[ij[0]], L = st.l[ij[1]];
       undoState = serialize(); // « Annuler » revient au rythme juste avant ce chargement
+      if (fondu.checked && playing) { undoBtn.hidden = false; pilote.aller({ cle: loopSel.value, L: L, s: st.s, D: Number($('[data-act="fondu-duree"]').value) }); return; }
       replaceAll(loopData(L));
       undoBtn.hidden = false;
       status("Boucle « " + L[0] + " » (" + st.s + ", " + L[1] + " BPM) chargée. Tous les réglages restent modifiables.");
@@ -959,6 +973,8 @@ html,body{margin:0;padding:0;background:transparent}
        Tout changement de structure tombe sur un début de mesure. Un réglage touché à la main n'est plus piloté. */
     var pilote = (function () {
       var actif = false, rampes = [], suite = [], phase = 0, debut = 0, cible = null, fin = 0, recentes = [], tour = 0;
+      // Transition demandée par la case à cocher : attente = boucle choisie, seul = le pilote ne tourne que pour elle.
+      var attente = null, seul = false;
       var GLISSE = ["fx2", "fx1", "val", "swing", "send", "drive", "res", "cut", "acc", "pan", "snap", "att", "dec", "tune", "echo", "rev", "dly", "vol"];
       var FIXES = ["len", "rate", "fx3"]; // sans valeur intermédiaire utile : changés d'un coup, au début d'une mesure
       var P = {}; PARAMS.forEach(function (q) { P[q.k] = q; });
@@ -1110,7 +1126,7 @@ html,body{margin:0;padding:0;background:transparent}
         });
       }
       function varier(dits) {
-        var c = audibles().filter(function (t) { return "cpt".indexOf(groupe(t)) >= 0 && !t.varie && !t.entre; }); if (!c.length) return;
+        var c = audibles().filter(function (t) { return "cpt".indexOf(groupe(t)) >= 0 && !t.varie && !t.entre && !tenu(t, "steps"); }); if (!c.length) return;
         var t = hasard(c), s = t.steps.slice(), libres = [];
         s.forEach(function (x, i) { if (!x && i % 4) libres.push(i); });
         if (!libres.length) return;
@@ -1138,7 +1154,7 @@ html,body{margin:0;padding:0;background:transparent}
         dits.push("revient vers la boucle de départ");
       }
       function roulement(m) {
-        var c = audibles().filter(function (t) { return groupe(t) === "s" && !t.entre; }); if (!c.length) return;
+        var c = audibles().filter(function (t) { return groupe(t) === "s" && !t.entre && !tenu(t, "steps"); }); if (!c.length) return;
         var t = hasard(c), avant = t.steps.slice(), s = avant.slice();
         [12, 13, 14, 15].forEach(function (i, j) { s[i] = j === 3 ? 2 : Math.max(1, s[i]); });
         var retour = function () { if (t.steps.join() === s.join()) pas(t, avant); }; retour.retablir = true;
@@ -1169,8 +1185,8 @@ html,body{margin:0;padding:0;background:transparent}
         var x = hasard(c); recentes.push(x.cle); recentes = recentes.slice(-6); return x;
       }
       function partir() {
-        var x = choisir(), D = longueur(), m = clock.bar, B = loopData(x.L).tracks, mid = m + D / 2, libres = tracks.slice();
-        rampes = []; suite = []; tour++;
+        var x = attente || choisir(), D = x.D || longueur(), m = clock.bar, B = loopData(x.L).tracks, mid = m + D / 2, libres = tracks.slice();
+        rampes = []; suite = []; attente = null; tour++;
         tracks.forEach(function (t) { t.main = null; t.coupee = t.varie = t.entre = t.sort = false; });
         cible = { x: x, B: B, m: m, D: D, de: state.bpm, liens: [] }; fin = m + D;
         var entrees = [], graves = [];
@@ -1184,7 +1200,14 @@ html,body{margin:0;padding:0;background:transparent}
             if (k === "tune") le(mid, function () { if (tracks.indexOf(t) >= 0 && !tenu(t, k)) dUnCoup(t, k, b.p[k]); });
             else vers(t, k, b.p[k], m, D);
           });
-          le(mid, function () { if (tracks.indexOf(t) < 0) return; FIXES.forEach(function (k) { if (!tenu(t, k)) dUnCoup(t, k, b.p[k]); }); pas(t, b.steps); if (t.mute && !tenu(t, "mute")) muet(t, false); });
+          le(mid, function () { if (tracks.indexOf(t) < 0) return; FIXES.forEach(function (k) { if (!tenu(t, k)) dUnCoup(t, k, b.p[k]); }); if (t.mute && !tenu(t, "mute")) muet(t, false); });
+          // Les pas changent un à un au fil des mesures, sauf si la voie change de vitesse ou de longueur : tous au milieu.
+          var ecarts = t.p.rate === b.p.rate && t.p.len === b.p.len ? b.steps.map(function (v, i) { return i; }).filter(function (i) { return t.steps[i] !== b.steps[i]; }) : null;
+          if (!ecarts) le(mid, function () { if (tracks.indexOf(t) >= 0 && !tenu(t, "steps")) pas(t, b.steps); });
+          else ecarts.forEach(function (i, n) { le(m + 1 + Math.floor(n * (D - 1) / ecarts.length), function () {
+            if (tracks.indexOf(t) < 0 || tenu(t, "steps")) return;
+            var u = t.steps.slice(); u[i] = b.steps[i]; pas(t, u);
+          }); });
         });
         // Les basses et grosses caisses s'échangent au milieu, comme dans un mix ; le reste entre et sort une voie à la fois.
         var court = Math.max(1, D / 8), sorties = libres.filter(function (t) { return groupe(t) !== "b"; });
@@ -1201,7 +1224,7 @@ html,body{margin:0;padding:0;background:transparent}
         }
         graves.forEach(function (b) { arrivee(b, mid, court); });
         entrees.forEach(function (b, i) { arrivee(b, m + Math.floor(i * (D * 0.625) / Math.max(1, entrees.length)), Math.max(1, D / 4)); });
-        dire("Passage vers « " + x.L[0] + " » (" + x.s + ") en " + D + " mesures : " + state.bpm + " → " + x.L[1] + " BPM.");
+        (x.D ? status : dire)("Passage vers « " + x.L[0] + " » (" + x.s + ") en " + D + " mesures : " + state.bpm + " → " + x.L[1] + " BPM.");
       }
       function arriver() {
         var c = cible; rampes = []; suite = []; cible = null;
@@ -1209,6 +1232,9 @@ html,body{margin:0;padding:0;background:transparent}
         c.liens.forEach(function (l) {
           if (!l.t || tracks.indexOf(l.t) < 0) { l.t = makeTrack(l.b.voice, ""); if (!entrer(l.t)) return; }
           PARAMS.forEach(function (q) { if (!tenu(l.t, q.k)) regler(l.t, q.k, l.b.p[q.k]); });
+          if (!tenu(l.t, "steps")) pas(l.t, l.b.steps);
+          if (c.x.D && l.t.solo) { l.t.solo = false; l.t.el.bS.classList.remove("is-on"); }
+          if (l.t.mute && !tenu(l.t, "mute")) muet(l.t, false);
           l.t.entre = l.t.sort = false;
         });
         // Une voie supprimée trop tôt faute d'autre voie est retirée ici.
@@ -1216,11 +1242,19 @@ html,body{margin:0;padding:0;background:transparent}
         tracks.sort(function (a, b) { var r = function (t) { return c.liens.findIndex(function (l) { return l.t === t; }); }; return r(a) - r(b); });
         tracks.forEach(function (t) { $(".csbr-tracks").insertBefore(t.el.col, $(".csbr-add")); noter(t); });
         numeroter(); loopSel.value = c.x.cle; fin = clock.bar + longueur();
-        dire("« " + c.x.L[0] + " » (" + c.x.s + ") est en place à " + state.bpm + " BPM.");
+        if (state.bpm !== c.x.L[1]) { state.bpm = c.x.L[1]; syncGlobals(); }
+        (c.x.D ? status : dire)("« " + c.x.L[0] + " » (" + c.x.s + ") est en place à " + state.bpm + " BPM.");
+        if (seul) { seul = actif = false; marquer(); afficher(); }
+        else if (c.x.D) { recaler(); if (ui("mode").value === "enchainer") fin = clock.bar + longueur(); } // le pilote reprend à partir de la nouvelle boucle
+        if (c.x.D) save();
+      }
+      function tempo() {
+        if (!actif || !cible) return state.bpm;
+        return Math.round(cible.de + (cible.x.L[1] - cible.de) * Math.min(1, (ici() - cible.m) / cible.D));
       }
       function enchainer() {
         if (cible) {
-          var f = Math.min(1, (clock.bar - cible.m + 1) / cible.D), b = Math.round(cible.de + (cible.x.L[1] - cible.de) * f);
+          var b = tempo();
           if (b !== state.bpm) { state.bpm = b; syncGlobals(); }
           if (clock.bar >= fin) arriver();
         } else if (clock.bar >= fin) partir();
@@ -1233,18 +1267,19 @@ html,body{margin:0;padding:0;background:transparent}
         try {
           tracks.forEach(function (t) { if (!t.o) noter(t); }); // voies ajoutées à la main
           glisser();
-          (ui("mode").value === "enchainer" ? enchainer : evoluer)();
+          if (attente) partir(); else (cible || ui("mode").value === "enchainer" ? enchainer : evoluer)();
           var x = suite.filter(function (s) { return s.m <= clock.bar; }); suite = suite.filter(function (s) { return s.m > clock.bar; });
           x.forEach(function (s) { s.f(); });
-        } catch (e) { rampes = []; suite = []; cible = null; actif = false; marquer(); afficher(); dire("Le pilote s'est arrêté sur une erreur. La lecture continue."); if (window.console) console.error(e); }
+        } catch (e) { rampes = []; suite = []; cible = attente = null; actif = seul = false; marquer(); afficher(); dire("Le pilote s'est arrêté sur une erreur. La lecture continue."); if (window.console) console.error(e); }
       }
       function afficher() {
         var e = ui("mode").value === "enchainer";
         ui("champ-force").hidden = e; ui("champ-vers").hidden = !e;
         ui("lib-duree").textContent = e ? "Passage en" : "Change toutes les";
-        var b = ui("go"); b.textContent = actif ? "■ Arrêter le pilote" : "✈ Lancer le pilote"; b.classList.toggle("is-on", actif); b.setAttribute("aria-pressed", String(actif));
+        var b = ui("go"), on = actif && !seul; b.textContent = on ? "■ Arrêter le pilote" : "✈ Lancer le pilote"; b.classList.toggle("is-on", on); b.setAttribute("aria-pressed", String(on));
       }
       function lancer() {
+        if (seul) { seul = false; afficher(); dire("Le pilote prend la main dès que la transition est finie."); return; }
         undoState = serialize(); undoBtn.hidden = false; recentes = [];
         if (!playing) start(); // le pilote agit à partir de la mesure suivante
         if (!playing) return;
@@ -1252,18 +1287,22 @@ html,body{margin:0;padding:0;background:transparent}
       }
       function arreter(silence) {
         if (!actif) return;
-        conclure(); eclairs = []; actif = false; marquer(); afficher(); save();
+        conclure(); eclairs = []; attente = null; actif = seul = false; marquer(); afficher(); save();
         if (!silence) dire("Pilote arrêté. Le rythme reste tel qu'il est ; « Annuler » rend celui de départ.");
       }
       LOOPS.forEach(function (st, i) { var o = el("option", null, st.s); o.value = i; ui("vers").appendChild(o); });
-      ui("go").onclick = function () { actif ? arreter() : lancer(); };
-      ui("mode").onchange = function () { if (actif) { conclure(); recaler(); } afficher(); };
+      ui("go").onclick = function () { actif && !seul ? arreter() : lancer(); };
+      ui("mode").onchange = function () { if (actif && !attente && !(cible && cible.x.D)) { conclure(); recaler(); } afficher(); };
       ui("vers").onchange = function () { recentes = []; };
       afficher();
       return {
-        mesure: mesure, glisser: function () { if (actif) { glisser(); marquer(); } }, arreter: arreter,
+        mesure: mesure, tempo: tempo, glisser: function () { if (actif) { glisser(); marquer(); } }, arreter: arreter,
         // Le visiteur a changé tout le rythme : le pilote repart de là.
-        recaler: function () { if (actif) recaler(); },
+        recaler: function () { attente = null; if (seul) { seul = actif = false; recaler(); marquer(); } else if (actif) recaler(); },
+        // Case « Transition » : la boucle choisie s'installe à partir de la prochaine mesure.
+        aller: function (x) { attente = x; if (!actif) { actif = seul = true; } status("« " + x.L[0] + " » arrive à la prochaine mesure, en " + x.D + " mesures."); },
+        // Lecture arrêtée pendant une transition demandée : on termine tout de suite sur la boucle choisie.
+        finir: function () { if (!actif || !(attente || (cible && cible.x.D))) return; if (attente) partir(); arriver(); },
         // Le visiteur a touché un bouton : le pilote ne s'en occupe plus.
         lacher: function (t, k) { if (!actif) return; (t.main = t.main || {})[k] = true; if (k === "mute") t.coupee = false; rampes = rampes.filter(function (r) { return r.t !== t || r.k !== k; }); if (k === "vol") t.entre = t.sort = false; eclairs = eclairs.filter(function (e) { return e.t !== t || e.k !== k; }); marquer(); },
         actif: function () { return actif; },

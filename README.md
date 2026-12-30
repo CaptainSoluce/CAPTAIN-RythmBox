@@ -13,6 +13,10 @@ Le pilote bouge les boutons pendant la lecture, selon deux modes :
 
 Un réglage touché à la main n'est plus piloté, et « Annuler » rend le rythme de départ. Ce sont des règles musicales avec une part de hasard, calculées dans le navigateur : aucun modèle d'IA, aucun envoi de données.
 
+## Transition entre les boucles
+
+Case « Transition » cochée, une boucle choisie pendant la lecture s'installe progressivement, en 2 à 16 mesures : tempo, voies, potentiomètres et pas du séquenceur. Décochée, elle démarre directement.
+
 ## Fichiers
 
 - `index.html` : l’outil complet (style, structure et script).
