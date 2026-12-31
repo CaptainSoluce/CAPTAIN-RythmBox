@@ -91,7 +91,7 @@ html,body{margin:0;padding:0;background:transparent}
     <label class="csbr-field">Volume <input type="range" min="0" max="100" data-g="master"/></label>
     <span class="csbr-field" data-info="count"></span>
     <button type="button" class="csbr-btn" data-act="clear" title="Éteint tous les pas, garde les réglages">Effacer les pas</button>
-    <select class="csbr-btn csbr-loops" data-act="loops" aria-label="Boucles prêtes" title="110 boucles : 11 styles × 10 boucles. Change le tempo et les voies."></select>
+    <select class="csbr-btn csbr-loops" data-act="loops" aria-label="Boucles prêtes" title="110 boucles dans 11 styles, du tempo le plus lent au plus rapide. Change le tempo et les voies."></select>
     <label class="csbr-field" title="Coché : pendant la lecture, une nouvelle boucle s'installe progressivement (voies, tempo, potentiomètres et pas). Décoché : elle démarre directement."><input type="checkbox" data-act="fondu"/> Transition</label>
     <select class="csbr-btn" data-act="fondu-duree" aria-label="Durée de la transition" hidden=""><option value="2">en 2 mesures</option><option value="4" selected="">en 4 mesures</option><option value="8">en 8 mesures</option><option value="16">en 16 mesures</option></select>
     <button type="button" class="csbr-btn" data-act="undo" hidden="" title="Revenir au rythme d&#39;avant le chargement de la boucle">↶ Annuler</button>
@@ -368,6 +368,9 @@ html,body{margin:0;padding:0;background:transparent}
       ["Premier métro", 145, 0, [["kick909", F, { drive: 40, tune: 3, dec: 50, vol: 80 }], ["hato", O, { vol: 32 }], ["rim", "...x..x....x..x.", { dly: 30, rev: 20, vol: 34 }]]
         .concat(notes("acid", { "0": "x.xx.xx.x.xx.xx." }, { snap: 35, dec: 40, vol: 36 }), notes("stab", ACC, { rate: 0, att: 20, dec: 68, cut: 70, rev: 50, dly: 20, vol: 40 }), notes("pluck", { "12": "......x.......x.", "7": "...........x...." }, { rate: 0, dly: 50, rev: 45, vol: 36 }))]
     ] });
+
+    // Dans chaque style, les boucles sont toujours présentées du tempo le plus lent au plus rapide.
+    LOOPS.forEach(function (st) { st.l.sort(function (a, b) { return a[1] - b[1]; }); });
 
     /* ---------- État ---------- */
     var state = { bpm: 110, master: 80 };
