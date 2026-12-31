@@ -106,9 +106,12 @@ html,body{margin:0;padding:0;background:transparent}
   <div class="csbr-status" aria-live="polite"></div>
   <div class="csbr-pil">
     <b>Pilote automatique</b>
-    <label class="csbr-field">Mode <select data-pil="mode"><option value="evoluer">Faire évoluer la boucle</option><option value="enchainer">Enchaîner les boucles</option></select></label>
-    <label class="csbr-field"><span data-pil="lib-duree">Change toutes les</span> <select data-pil="duree"><option value="2">2 mesures</option><option value="4">4 mesures</option><option value="8" selected="">8 mesures</option><option value="16">16 mesures</option><option value="32">32 mesures</option></select></label>
+    <label class="csbr-field" title="Le pilote ajoute ou coupe des voies et tourne les boutons de la boucle en cours"><input type="checkbox" data-pil="evo" checked=""/> Faire évoluer la boucle</label>
+    <label class="csbr-field" title="Le pilote passe peu à peu d'une boucle prête à une autre. Avec les deux cases cochées, l'évolution se met en pause pendant chaque passage."><input type="checkbox" data-pil="ench"/> Enchaîner les boucles</label>
+    <label class="csbr-field" data-pil="champ-duree">Évolue toutes les <select data-pil="duree"><option value="2">2 mesures</option><option value="4">4 mesures</option><option value="8" selected="">8 mesures</option><option value="16">16 mesures</option><option value="32">32 mesures</option></select></label>
     <label class="csbr-field" data-pil="champ-force">Intensité <select data-pil="force"><option value="0.5">Discrète</option><option value="1" selected="">Normale</option><option value="1.6">Marquée</option></select></label>
+    <label class="csbr-field" data-pil="champ-tenue" hidden="" title="Temps entre deux passages">Garde chaque boucle <select data-pil="tenue"><option value="4">4 mesures</option><option value="8">8 mesures</option><option value="16" selected="">16 mesures</option><option value="32">32 mesures</option><option value="64">64 mesures</option></select></label>
+    <label class="csbr-field" data-pil="champ-passage" hidden="">Passage en <select data-pil="passage"><option value="2">2 mesures</option><option value="4">4 mesures</option><option value="8" selected="">8 mesures</option><option value="16">16 mesures</option><option value="32">32 mesures</option></select></label>
     <label class="csbr-field" data-pil="champ-vers" hidden="">Vers <select data-pil="vers"><option value="proche">Un tempo proche</option><option value="meme">Le même style</option><option value="hasard">Au hasard</option></select></label>
     <button type="button" class="csbr-btn" data-pil="go">✈ Lancer le pilote</button>
     <div class="csbr-pil-txt" data-pil="txt">Le pilote bouge les boutons pendant la lecture. Un potentiomètre bleu est en train d'être piloté. Vous gardez la main : un réglage que vous touchez n'est plus piloté.</div>
@@ -977,12 +980,13 @@ html,body{margin:0;padding:0;background:transparent}
     };
 
     /* ---------- Pilote automatique ----------
-       Deux modes, calculés dans la page, sans service extérieur :
-       « evoluer »  : la boucle garde son identité, le pilote ajoute ou coupe des voies et tourne les boutons ;
-       « enchainer » : passage progressif d'une boucle prête à une autre (tempo, voies, réglages).
+       Deux cases, seules ou ensemble, calculées dans la page, sans service extérieur :
+       « évoluer »  : la boucle garde son identité, le pilote ajoute ou coupe des voies et tourne les boutons ;
+       « enchaîner » : passage progressif d'une boucle prête à une autre (tempo, voies, réglages).
+       Ensemble : l'évolution s'arrête pendant chaque passage et repart sur la boucle arrivée.
        Tout changement de structure tombe sur un début de mesure. Un réglage touché à la main n'est plus piloté. */
     var pilote = (function () {
-      var actif = false, rampes = [], suite = [], phase = 0, debut = 0, cible = null, fin = 0, recentes = [], tour = 0;
+      var actif = false, rampes = [], suite = [], phase = 0, debut = 0, cible = null, fin = 0, depuis = 0, recentes = [], tour = 0; // depuis : mesure où la boucle en cours s'est installée
       // Transition demandée par la case à cocher : attente = boucle choisie, seul = le pilote ne tourne que pour elle.
       var attente = null, seul = false;
       var GLISSE = ["fx2", "fx1", "val", "swing", "send", "drive", "res", "cut", "acc", "pan", "snap", "att", "dec", "tune", "echo", "rev", "dly", "vol"];
@@ -996,6 +1000,8 @@ html,body{margin:0;padding:0;background:transparent}
       var melange = function (a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), x = a[i]; a[i] = a[j]; a[j] = x; } return a; };
       var ici = function () { return clock.bar + clock.pos / STEPS; };
       var longueur = function () { return Number(ui("duree").value) || 8; };
+      var evolue = function () { return ui("evo").checked; }, enchaine = function () { return ui("ench").checked; };
+      var tenue = function () { return Number(ui("tenue").value) || 16; };
       var force = function () { return Number(ui("force").value) || 1; };
 
       /* --- Gestes sur les boutons (son et affichage ensemble) --- */
@@ -1068,7 +1074,7 @@ html,body{margin:0;padding:0;background:transparent}
       /* --- Repères : l'état de départ de chaque voie --- */
       function noter(t) { t.o = { p: Object.assign({}, t.p), steps: t.steps.slice() }; t.coupee = false; t.varie = false; }
       function recaler() {
-        rampes = []; suite = []; cible = null; phase = 0; debut = clock.bar + (clock.pos ? 1 : 0); fin = debut;
+        rampes = []; suite = []; cible = null; phase = 0; debut = clock.bar + (clock.pos ? 1 : 0); fin = depuis = debut;
         tracks.forEach(function (t) { noter(t); t.main = null; t.ajoutee = false; });
       }
       // Termine proprement ce qui est en cours : ni voie muette ni voie à moitié entrée après l'arrêt.
@@ -1083,7 +1089,7 @@ html,body{margin:0;padding:0;background:transparent}
         rampes = []; suite = []; cible = null;
       }
 
-      /* --- Mode 1 : faire évoluer --- */
+      /* --- Faire évoluer --- */
       function styleCourant() {
         if (loopSel.value) return Number(loopSel.value.split("-")[0]);
         var m = 0, e = 1e9;
@@ -1172,7 +1178,8 @@ html,body{margin:0;padding:0;background:transparent}
       }
       function evoluer() {
         if (clock.bar < fin) return;
-        var n = longueur(), f = force(), dits = [];
+        // Avant un passage, l'évolution s'arrête juste à temps.
+        var n = enchaine() ? Math.min(longueur(), depuis + tenue() - clock.bar) : longueur(), f = force(), dits = [];
         debut = clock.bar; fin = debut + n;
         if (phase === 0) { ajouter(n, dits); tourner(Math.round(f), n, dits); }
         else if (phase === 1) { varier(dits); if (f >= 1) ajouter(n, dits); tourner(Math.round(2 * f), n, dits); }
@@ -1183,7 +1190,7 @@ html,body{margin:0;padding:0;background:transparent}
         dire("Le pilote " + (dits.join(" ; ") || "laisse tourner") + ".");
       }
 
-      /* --- Mode 2 : enchaîner --- */
+      /* --- Enchaîner --- */
       function choisir() {
         var ou = ui("vers").value, cur = loopSel.value, st = styleCourant(), c = [];
         LOOPS.forEach(function (S, i) { S.l.forEach(function (L, j) {
@@ -1195,7 +1202,9 @@ html,body{margin:0;padding:0;background:transparent}
         var x = hasard(c); recentes.push(x.cle); recentes = recentes.slice(-6); return x;
       }
       function partir() {
-        var x = attente || choisir(), D = x.D || longueur(), m = clock.bar, B = loopData(x.L).tracks, mid = m + D / 2, libres = tracks.slice();
+        // L'évolution se met en pause : roulements, coupures et entrées en cours sont d'abord remis en ordre.
+        if (attente) suite.filter(function (s) { return s.f.retablir; }).forEach(function (s) { s.f(); }); else conclure();
+        var x = attente || choisir(), D = x.D || Number(ui("passage").value) || 8, m = clock.bar, B = loopData(x.L).tracks, mid = m + D / 2, libres = tracks.slice();
         rampes = []; suite = []; attente = null; tour++;
         tracks.forEach(function (t) { t.main = null; t.coupee = t.varie = t.entre = t.sort = false; });
         cible = { x: x, B: B, m: m, D: D, de: state.bpm, liens: [] }; fin = m + D;
@@ -1234,7 +1243,7 @@ html,body{margin:0;padding:0;background:transparent}
         }
         graves.forEach(function (b) { arrivee(b, mid, court); });
         entrees.forEach(function (b, i) { arrivee(b, m + Math.floor(i * (D * 0.625) / Math.max(1, entrees.length)), Math.max(1, D / 4)); });
-        (x.D ? status : dire)("Passage vers « " + x.L[0] + " » (" + x.s + ") en " + D + " mesures : " + state.bpm + " → " + x.L[1] + " BPM.");
+        (x.D ? status : dire)("Passage vers « " + x.L[0] + " » (" + x.s + ") en " + D + " mesures : " + state.bpm + " → " + x.L[1] + " BPM." + (!seul && evolue() ? " Évolution en pause." : ""));
       }
       function arriver() {
         var c = cible; rampes = []; suite = []; cible = null;
@@ -1250,24 +1259,22 @@ html,body{margin:0;padding:0;background:transparent}
         // Une voie supprimée trop tôt faute d'autre voie est retirée ici.
         tracks.slice().forEach(function (t) { if (!c.liens.some(function (l) { return l.t === t; })) sortir(t); });
         tracks.sort(function (a, b) { var r = function (t) { return c.liens.findIndex(function (l) { return l.t === t; }); }; return r(a) - r(b); });
-        tracks.forEach(function (t) { $(".csbr-tracks").insertBefore(t.el.col, $(".csbr-add")); noter(t); });
-        numeroter(); loopSel.value = c.x.cle; fin = clock.bar + longueur();
+        tracks.forEach(function (t) { $(".csbr-tracks").insertBefore(t.el.col, $(".csbr-add")); noter(t); t.ajoutee = false; });
+        numeroter(); loopSel.value = c.x.cle; phase = 0; depuis = clock.bar; fin = clock.bar + 1; // une mesure telle quelle, puis l'évolution reprend
         if (state.bpm !== c.x.L[1]) { state.bpm = c.x.L[1]; syncGlobals(); }
-        (c.x.D ? status : dire)("« " + c.x.L[0] + " » (" + c.x.s + ") est en place à " + state.bpm + " BPM.");
+        (c.x.D ? status : dire)("« " + c.x.L[0] + " » (" + c.x.s + ") est en place à " + state.bpm + " BPM." + (!seul && evolue() ? " L'évolution reprend." : ""));
         if (seul) { seul = actif = false; marquer(); afficher(); }
-        else if (c.x.D) { recaler(); if (ui("mode").value === "enchainer") fin = clock.bar + longueur(); } // le pilote reprend à partir de la nouvelle boucle
+        else if (c.x.D) { recaler(); fin++; } // le pilote reprend à partir de la nouvelle boucle
         if (c.x.D) save();
       }
       function tempo() {
         if (!actif || !cible) return state.bpm;
         return Math.round(cible.de + (cible.x.L[1] - cible.de) * Math.min(1, (ici() - cible.m) / cible.D));
       }
-      function enchainer() {
-        if (cible) {
-          var b = tempo();
-          if (b !== state.bpm) { state.bpm = b; syncGlobals(); }
-          if (clock.bar >= fin) arriver();
-        } else if (clock.bar >= fin) partir();
+      function avancer() {
+        var b = tempo();
+        if (b !== state.bpm) { state.bpm = b; syncGlobals(); }
+        if (clock.bar >= fin) arriver();
       }
 
       /* --- Appelé par le séquenceur au début de chaque mesure --- */
@@ -1277,23 +1284,27 @@ html,body{margin:0;padding:0;background:transparent}
         try {
           tracks.forEach(function (t) { if (!t.o) noter(t); }); // voies ajoutées à la main
           glisser();
-          if (attente) partir(); else (cible || ui("mode").value === "enchainer" ? enchainer : evoluer)();
+          if (attente) partir();
+          else if (cible) avancer();
+          else if (enchaine() && clock.bar >= depuis + tenue()) partir();
+          else if (evolue()) evoluer();
           var x = suite.filter(function (s) { return s.m <= clock.bar; }); suite = suite.filter(function (s) { return s.m > clock.bar; });
           x.forEach(function (s) { s.f(); });
         } catch (e) { rampes = []; suite = []; cible = attente = null; actif = seul = false; marquer(); afficher(); dire("Le pilote s'est arrêté sur une erreur. La lecture continue."); if (window.console) console.error(e); }
       }
       function afficher() {
-        var e = ui("mode").value === "enchainer";
-        ui("champ-force").hidden = e; ui("champ-vers").hidden = !e;
-        ui("lib-duree").textContent = e ? "Passage en" : "Change toutes les";
+        ui("champ-duree").hidden = ui("champ-force").hidden = !evolue();
+        ui("champ-tenue").hidden = ui("champ-passage").hidden = ui("champ-vers").hidden = !enchaine();
         var b = ui("go"), on = actif && !seul; b.textContent = on ? "■ Arrêter le pilote" : "✈ Lancer le pilote"; b.classList.toggle("is-on", on); b.setAttribute("aria-pressed", String(on));
       }
       function lancer() {
+        if (!evolue() && !enchaine()) { dire("Cochez « Faire évoluer la boucle », « Enchaîner les boucles », ou les deux."); return; }
         if (seul) { seul = false; afficher(); dire("Le pilote prend la main dès que la transition est finie."); return; }
         undoState = serialize(); undoBtn.hidden = false; recentes = [];
         if (!playing) start(); // le pilote agit à partir de la mesure suivante
         if (!playing) return;
-        actif = true; recaler(); afficher(); dire("Le pilote prend la main à la prochaine mesure.");
+        actif = true; recaler(); if (!evolue()) depuis -= tenue(); // sans évolution, le premier passage part tout de suite
+        afficher(); dire("Le pilote prend la main à la prochaine mesure.");
       }
       function arreter(silence) {
         if (!actif) return;
@@ -1302,7 +1313,14 @@ html,body{margin:0;padding:0;background:transparent}
       }
       LOOPS.forEach(function (st, i) { var o = el("option", null, st.s); o.value = i; ui("vers").appendChild(o); });
       ui("go").onclick = function () { actif && !seul ? arreter() : lancer(); };
-      ui("mode").onchange = function () { if (actif && !attente && !(cible && cible.x.D)) { conclure(); recaler(); } afficher(); };
+      ui("evo").onchange = ui("ench").onchange = function () {
+        if (actif && !seul) {
+          if (!evolue() && !enchaine()) { arreter(); return; }
+          // Un passage commencé va jusqu'au bout. Sinon, on repart de la boucle telle qu'elle est.
+          if (!cible && !attente) { if (this === ui("evo")) { var d = depuis; conclure(); recaler(); depuis = d; } else depuis = clock.bar; }
+        }
+        afficher();
+      };
       ui("vers").onchange = function () { recentes = []; };
       afficher();
       return {

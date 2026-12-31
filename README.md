@@ -6,10 +6,12 @@ Sur le site : https://www.captainsoluce.fr/captain-rythmbox
 
 ## Pilote automatique
 
-Le pilote bouge les boutons pendant la lecture, selon deux modes :
+Le pilote bouge les boutons pendant la lecture. Deux cases, à cocher seules ou ensemble :
 
 - **Faire évoluer la boucle** : il ajoute ou retire des voies, coupe des sons, varie les motifs et tourne les potentiomètres, puis revient vers la boucle de départ.
 - **Enchaîner les boucles** : il passe progressivement d'une boucle prête à une autre, en adaptant le tempo, les voies et les réglages.
+
+Avec les deux cases, chaque boucle évolue pendant le nombre de mesures choisi, puis l'évolution se met en pause le temps du passage et reprend sur la boucle suivante.
 
 Un réglage touché à la main n'est plus piloté, et « Annuler » rend le rythme de départ. Ce sont des règles musicales avec une part de hasard, calculées dans le navigateur : aucun modèle d'IA, aucun envoi de données.
 
