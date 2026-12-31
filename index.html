@@ -80,6 +80,7 @@ html,body{margin:0;padding:0;background:transparent}
 .csbr-pil .csbr-btn.is-on{background:var(--on);border-color:var(--on);color:#111;font-weight:700}
 .csbr-pil-txt{flex:1 1 100%;color:var(--mut);font-size:12px;min-height:32px}
 .csbr-field input[type=checkbox]{width:16px;height:16px;accent-color:var(--acc)}
+.csbr-field[hidden]{display:none}
 .csbr-help{color:var(--mut);font-size:12px;margin-top:6px}
 .csbr-help i{display:inline-block;width:10px;height:10px;border-radius:2px;vertical-align:-1px;margin:0 3px}
 </style>
@@ -95,9 +96,12 @@ html,body{margin:0;padding:0;background:transparent}
     <label class="csbr-field" title="Coché : pendant la lecture, une nouvelle boucle s'installe progressivement (voies, tempo, potentiomètres et pas). Décoché : elle démarre directement."><input type="checkbox" data-act="fondu"/> Transition</label>
     <select class="csbr-btn" data-act="fondu-duree" aria-label="Durée de la transition" hidden=""><option value="2">en 2 mesures</option><option value="4" selected="">en 4 mesures</option><option value="8">en 8 mesures</option><option value="16">en 16 mesures</option></select>
     <button type="button" class="csbr-btn" data-act="undo" hidden="" title="Revenir au rythme d&#39;avant le chargement de la boucle">↶ Annuler</button>
-    <button type="button" class="csbr-btn" data-act="export" title="Télécharge le rythme dans un fichier CSV (Excel, LibreOffice ou éditeur de texte)">Enregistrer (CSV)</button>
-    <button type="button" class="csbr-btn" data-act="import" title="Charge un fichier .csv, .txt ou .json enregistré par cette boîte à rythme">Charger un fichier</button>
-    <input type="file" accept=".csv,.txt,.json,text/csv,text/plain,application/json" data-act="file" hidden=""/>
+    <button type="button" class="csbr-btn" data-act="import-midi" title="Ouvre un fichier MIDI (.mid) de votre ordinateur et en fait une boucle. Le fichier reste dans votre navigateur.">Importer MIDI</button>
+    <button type="button" class="csbr-btn" data-act="export-midi" title="Télécharge le rythme en MIDI, pour un logiciel de musique">Exporter MIDI</button>
+    <button type="button" class="csbr-btn" data-act="import" title="Charge un fichier .csv, .txt ou .json enregistré par cette boîte à rythme">Importer CSV</button>
+    <button type="button" class="csbr-btn" data-act="export" title="Télécharge le rythme dans un fichier CSV (Excel, LibreOffice ou éditeur de texte)">Exporter CSV</button>
+    <label class="csbr-field" data-act="midi-champ" hidden="">Passage du MIDI <select class="csbr-btn" data-act="midi-mes"></select></label>
+    <input type="file" data-act="file" hidden=""/>
   </div>
   <div class="csbr-status" aria-live="polite"></div>
   <div class="csbr-pil">
@@ -916,6 +920,7 @@ html,body{margin:0;padding:0;background:transparent}
       renderAll(); save();
     }
     function replaceAll(data) {
+      $('[data-act="midi-champ"]').hidden = true; // ne sert qu'au MIDI qui vient d'être importé
       tracks.forEach(disposeNodes);
       tracks = data.tracks; state.bpm = data.bpm; state.master = data.master;
       // Nouveau tempo en cours de lecture : on garde la place dans la mesure et on recale la grille pour toutes les voies.
@@ -959,7 +964,7 @@ html,body{margin:0;padding:0;background:transparent}
       if (!loopSel.value) return;
       var ij = loopSel.value.split("-"), st = LOOPS[ij[0]], L = st.l[ij[1]];
       undoState = serialize(); // « Annuler » revient au rythme juste avant ce chargement
-      if (fondu.checked && playing) { undoBtn.hidden = false; pilote.aller({ cle: loopSel.value, L: L, s: st.s, D: Number($('[data-act="fondu-duree"]').value) }); return; }
+      if (fondu.checked && playing) { undoBtn.hidden = false; $('[data-act="midi-champ"]').hidden = true; pilote.aller({ cle: loopSel.value, L: L, s: st.s, D: Number($('[data-act="fondu-duree"]').value) }); return; }
       replaceAll(loopData(L));
       undoBtn.hidden = false;
       status("Boucle « " + L[0] + " » (" + st.s + ", " + L[1] + " BPM) chargée. Tous les réglages restent modifiables.");
@@ -1378,31 +1383,260 @@ html,body{margin:0;padding:0;background:transparent}
       return o;
     }
 
-    $('[data-act="export"]').onclick = function () {
-      // L'en-tête BOM fait reconnaître l'UTF-8 (accents) par Excel.
-      var blob = new Blob(["﻿" + toCSV()], { type: "text/csv;charset=utf-8" });
-      var d = new Date(), nom = "boite-a-rythme-" + d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2) + ".csv";
-      var a = el("a"); a.href = URL.createObjectURL(blob); a.download = nom;
+    /* ---------- Fichier MIDI ----------
+       Export : format 1, 480 divisions par noire. La batterie va sur le canal 10 (norme General MIDI),
+       chaque son mélodique a sa piste et son canal. Le rythme exact est joint dans un bloc réservé aux
+       logiciels : RythmBox le relit à l'identique tant que les notes n'ont pas été modifiées ailleurs.
+       Import : les notes sont calées au seizième de mesure sur une ou deux mesures, au choix du visiteur. */
+    var MIDI = (function () {
+      var PPQ = 480, PAS = PPQ / 4, MARQUE = "RythmBox1:";
+      var VERS_GM = { kick: 36, kick909: 35, sub: 35, snare: 38, snare909: 40, clap: 39, snap: 39, rim: 37, hatc: 42, hato: 46, ride: 51, crash: 49, splash: 55, china: 52, gong: 57,
+        cow: 56, agogo: 67, clave: 75, wood: 76, tri: 81, tamb: 54, mara: 70, guiro: 74, tomb: 45, tomh: 50, conga: 63, bongob: 61, bongoh: 60, timbale: 65, zap: 79, riser: 58 };
+      // [son, hauteur] pour chaque percussion General MIDI
+      var DE_GM = { 35: ["kick909"], 36: ["kick"], 37: ["rim"], 38: ["snare"], 39: ["clap"], 40: ["snare909"], 41: ["tomb", -4], 42: ["hatc"], 43: ["tomb", -2], 44: ["hatc", -3], 45: ["tomb"], 46: ["hato"],
+        47: ["tomh", -4], 48: ["tomh", -2], 49: ["crash"], 50: ["tomh"], 51: ["ride"], 52: ["china"], 53: ["ride", 4], 54: ["tamb"], 55: ["splash"], 56: ["cow"], 57: ["crash", -2], 58: ["guiro", -5], 59: ["ride", -2],
+        60: ["bongoh"], 61: ["bongob"], 62: ["conga", 3], 63: ["conga"], 64: ["conga", -5], 65: ["timbale"], 66: ["timbale", -5], 67: ["agogo"], 68: ["agogo", -5], 69: ["mara", -3], 70: ["mara"], 71: ["blip", 3], 72: ["blip"],
+        73: ["guiro", 3], 74: ["guiro"], 75: ["clave"], 76: ["wood"], 77: ["wood", -4], 78: ["zap", -3], 79: ["zap"], 80: ["tri", 2], 81: ["tri"], 82: ["mara", 3] };
+      // Note MIDI jouée quand « Tune » est à zéro, et instrument General MIDI le plus proche.
+      var MELO = { bass: { n: 33, i: 38 }, acid: { n: 33, i: 87 }, pluck: { n: 57, i: 81 }, stab: { n: 57, i: 62 }, blip: { n: 81, i: 80 }, bell: { n: 74, i: 14 } };
+
+      function empreinte(notes, bpm) {
+        var h = 2166136261, s = bpm + "|" + notes.map(function (e) { return e.join(","); }).sort().join(";");
+        for (var i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
+        return (h >>> 0).toString(16);
+      }
+
+      /* --- Écriture --- */
+      function vlq(n) { var o = [n & 127]; while (n >>= 7) o.unshift(n & 127 | 128); return o; }
+      function octets(s) { return s.split("").map(function (c) { return c.charCodeAt(0) & 127; }); }
+      function bloc(id, d) { var n = d.length; return octets(id).concat([n >>> 24 & 255, n >>> 16 & 255, n >>> 8 & 255, n & 255], d); }
+      function meta(type, d) { return [255, type].concat(vlq(d.length), d); }
+      function piste(evts, fin) {
+        evts.sort(function (a, b) { return a[0] - b[0] || a[1] - b[1]; });
+        var o = [], t = 0;
+        evts.forEach(function (e) { o = o.concat(vlq(e[0] - t), e[2]); t = e[0]; });
+        return bloc("MTrk", o.concat(vlq(Math.max(0, fin - t)), [255, 47, 0]));
+      }
+      // Plus petit nombre de mesures où toutes les voies retombent ensemble, répété jusqu'à quatre mesures au moins.
+      function mesures(v) {
+        for (var n = 1; n < 32; n++) if (v.every(function (t) { return n * STEPS * RATES[t.p.rate] % t.p.len === 0; })) break;
+        return n * Math.ceil(4 / n);
+      }
+      function ecrire() {
+        var solo = tracks.some(function (t) { return t.solo; });
+        var v = tracks.filter(function (t) { return !t.mute && (!solo || t.solo); });
+        var N = mesures(v), fin = N * STEPS * PAS, pistes = {}, ordre = [], notes = [];
+        v.forEach(function (t) {
+          var m = MELO[t.voice], cle = m ? t.voice : "batterie", d = PAS / RATES[t.p.rate], sec = VOICES[t.voice].dec * decMul(t.p.dec);
+          if (!pistes[cle]) { pistes[cle] = {}; ordre.push(cle); }
+          var hauteurs = m ? (t.voice === "stab" ? [0, 3, 7] : [0]).map(function (x) { return m.n + t.p.tune + x; }) : [VERS_GM[t.voice]];
+          var duree = m ? Math.max(d / 2, sec * 0.8 * state.bpm / 60 * PPQ) : PAS / 2;
+          for (var k = 0; k * d < fin - 1; k++) {
+            var pos = k % t.p.len, s = t.steps[pos]; if (!s || !t.p.val) continue;
+            for (var r = 0; r <= t.p.fx3; r++) {
+              var quand = Math.round(k * d + (pos % 2 ? d * t.p.swing / 200 : 0) + r * d / (t.p.fx3 + 1));
+              var f = (s === 2 ? 80 * (1 + t.p.acc / 100 * 0.55) : 80) * (0.4 + 0.6 * t.p.vol / 80) * (1 - r * 0.15);
+              hauteurs.forEach(function (h) {
+                var id = quand + "/" + h, vel = Math.min(127, Math.max(1, Math.round(f))), a = pistes[cle][id];
+                if (!a || a.vel < vel) pistes[cle][id] = { q: quand, h: h, vel: vel, d: duree };
+              });
+            }
+          }
+        });
+        var canal = 0, sortie = ordre.map(function (cle) {
+          var c = cle === "batterie" ? 9 : canal++, l = Object.keys(pistes[cle]).map(function (k) { return pistes[cle][k]; }).sort(function (a, b) { return a.q - b.q; }), suivante = {};
+          var evts = [[0, 0, meta(3, octets(cle === "batterie" ? "Batterie" : { bass: "Basse 808", acid: "Basse acide", pluck: "Pluck", stab: "Accords", blip: "Blip", bell: "Cloche" }[cle]))]];
+          if (c !== 9) evts.push([0, 1, [192 | c, MELO[cle].i]]);
+          for (var i = l.length - 1; i >= 0; i--) {
+            var e = l[i], stop = Math.min(e.q + Math.round(e.d), suivante[e.h] || fin, fin); suivante[e.h] = e.q;
+            evts.push([e.q, 3, [144 | c, e.h, e.vel]], [Math.max(e.q + 1, stop), 2, [128 | c, e.h, 0]]);
+            notes.push([e.q, c, e.h, e.vel]);
+          }
+          return piste(evts, fin);
+        });
+        var us = Math.round(6e7 / state.bpm);
+        var tete = [[0, 0, meta(3, octets("RythmBox"))], [0, 1, meta(81, [us >> 16 & 255, us >> 8 & 255, us & 255])], [0, 2, meta(88, [4, 2, 24, 8])],
+          [0, 3, meta(127, [125].concat(octets(MARQUE + empreinte(notes, state.bpm) + ":" + JSON.stringify(serialize()))))]];
+        var o = bloc("MThd", [0, 1, 0, sortie.length + 1, PPQ >> 8, PPQ & 255]).concat(piste(tete, fin));
+        sortie.forEach(function (p) { o = o.concat(p); });
+        return new Uint8Array(o);
+      }
+
+      /* --- Lecture --- */
+      function est(u) { return u.length > 14 && (texte(u, 0, 4) === "MThd" || texte(u, 0, 4) === "RIFF" && texte(u, 8, 12) === "RMID"); }
+      function texte(u, a, b) { var s = ""; for (var i = a; i < b; i++) s += String.fromCharCode(u[i]); return s; }
+      function lire(u) {
+        var p = texte(u, 0, 4) === "RIFF" ? 20 : 0;
+        if (texte(u, p, p + 4) !== "MThd") throw new Error("en-tête absent");
+        var n32 = function (i) { return u[i] * 16777216 + (u[i + 1] << 16 | u[i + 2] << 8 | u[i + 3]); };
+        var div = u[p + 12] << 8 | u[p + 13]; if (div & 32768 || !div) throw new Error("division en images par seconde non prise en charge");
+        var m = { notes: [], tempos: [], mes: null, joint: null }, k = PPQ / div, prog = {}, vol = {}; // instruments et volumes valent pour tout le canal, quelle que soit la piste
+        p += 8 + n32(p + 4);
+        while (p + 8 <= u.length) {
+          var id = texte(u, p, p + 4), fin = Math.min(u.length, p + 8 + n32(p + 4)), t = 0, st = 0, ouvertes = {}; p += 8;
+          var lireV = function () { var v = 0, c; do { c = u[p++]; v = v * 128 + (c & 127); } while (c & 128 && p < fin); return v; };
+          if (id === "MTrk") while (p < fin) {
+            t += lireV(); if (p >= fin) break;
+            if (u[p] & 128) st = u[p++];
+            if (st === 255) {
+              var ty = u[p++], n = lireV(), q = Math.round(t * k);
+              if (ty === 81 && n === 3) m.tempos.push([q, 6e7 / Math.max(1, u[p] << 16 | u[p + 1] << 8 | u[p + 2])]);
+              if (ty === 88 && n >= 2 && !m.mes) m.mes = [u[p], Math.pow(2, u[p + 1])];
+              if (ty === 127 && texte(u, p + 1, Math.min(fin, p + 1 + MARQUE.length)) === MARQUE) m.joint = texte(u, p + 1 + MARQUE.length, Math.min(fin, p + n));
+              p += n; st = 0; if (ty === 47) break;
+            } else if (st === 240 || st === 247) { var ns = lireV(); p += ns; st = 0; }
+            else if (st >= 128 && st < 240) {
+              var c = st & 15, g = st >> 4, a = u[p++], b = g === 12 || g === 13 ? 0 : u[p++], cl = c + "/" + a;
+              if (g === 9 && b) { var no = { q: Math.round(t * k), c: c, h: a, v: b, i: prog[c] || 0, w: vol[c] == null ? 1 : vol[c], d: PAS }; m.notes.push(no); ouvertes[cl] = no; }
+              else if ((g === 8 || g === 9) && ouvertes[cl]) { ouvertes[cl].d = Math.max(1, Math.round(t * k) - ouvertes[cl].q); delete ouvertes[cl]; }
+              else if (g === 12) prog[c] = a;
+              else if (g === 11 && a === 7) vol[c] = Math.min(1, b / 100);
+            } else throw new Error("événement illisible");
+          }
+          p = fin;
+        }
+        if (!m.notes.length) throw new Error("aucune note");
+        m.tempos.sort(function (a, b) { return a[0] - b[0]; });
+        return m;
+      }
+      function bpmA(m, q) { var b = 120; m.tempos.forEach(function (t, i) { if (t[0] <= q || !i) b = t[1]; }); return Math.round(b); }
+      // Rythme joint par RythmBox, seulement si les notes et le tempo sont restés les mêmes.
+      function identique(m) {
+        if (!m.joint) return null;
+        var i = m.joint.indexOf(":"), e = empreinte(m.notes.map(function (n) { return [n.q, n.c, n.h, n.v]; }), bpmA(m, 0));
+        try { return i > 0 && m.joint.slice(0, i) === e ? sanitize(JSON.parse(m.joint.slice(i + 1))) : null; } catch (x) { return null; }
+      }
+      function son(n) {
+        if (n.c === 9) { var g = DE_GM[n.h]; return g ? [g[0], g[1] || 0] : null; }
+        var v = n.i === 87 ? "acid" : n.i >= 8 && n.i <= 14 ? "bell" : n.i === 80 ? "blip" : n.i >= 32 && n.i <= 39 || n.h < 45 ? "bass" : n.h > 81 ? "blip" : "pluck", x = n.h - MELO[v].n;
+        while (x > 24) x -= 12; while (x < -24) x += 12;
+        return [v, x];
+      }
+      function preparer(m) {
+        var B = m.mes ? Math.round(m.mes[0] * 16 / m.mes[1]) : 16, coupe = B > 16 || B < 1; if (coupe) B = 16;
+        // Swing : retard moyen des doubles croches paires par rapport aux autres.
+        var e = [[], []]; m.notes.forEach(function (n) { var s = Math.round(n.q / PAS); e[s & 1].push(n.q / PAS - s); });
+        var moy = function (l) { return l.length ? l.reduce(function (a, b) { return a + b; }, 0) / l.length : 0; };
+        var sw = e[1].length > 1 ? clamp((moy(e[1]) - moy(e[0])) * 200, 0, 75, 0) : 0; if (sw < 8) sw = 0;
+        var M = [], ignorees = 0;
+        m.notes.forEach(function (n) {
+          var s = son(n); if (!s) { ignorees++; return; }
+          var g = Math.max(0, Math.round(n.q / PAS - 0.01)), i = Math.floor(g / B);
+          (M[i] = M[i] || []).push({ s: g - i * B, v: s[0], x: s[1], vel: n.v * n.w, d: n.d, c: n.c });
+        });
+        for (var i = 0; i < M.length; i++) M[i] = accords(M[i] || []);
+        return { M: M, B: B, sw: sw, coupe: coupe, ignorees: ignorees, m: m };
+      }
+      // Trois notes simultanées formant un accord mineur deviennent une seule voie « Accord (stab) ».
+      function accords(l) {
+        l.filter(function (n) { return n.v === "pluck"; }).sort(function (a, b) { return a.x - b.x; }).forEach(function (n) {
+          var f = function (x) { return l.filter(function (o) { return o.v === "pluck" && o.s === n.s && o.c === n.c && o.x === n.x + x; })[0]; }, a = f(3), b = f(7);
+          if (l.indexOf(n) < 0 || !a || !b) return;
+          l = l.filter(function (o) { return o !== a && o !== b; }); n.v = "stab";
+        });
+        return l;
+      }
+      function cle(n) { return n.v + "/" + n.x; }
+      // Passage proposé : parmi les mesures bien remplies, celle dont la batterie revient le plus souvent.
+      function meilleur(P) {
+        var riche = P.M.map(function (l) { return Object.keys(l.reduce(function (o, n) { o[cle(n)] = 1; return o; }, {})).length; }), max = Math.max.apply(null, riche), f = {};
+        var sig = P.M.map(function (l) { return l.filter(function (n) { return n.c === 9; }).map(function (n) { return n.v + n.s; }).sort().join() || l.map(function (n) { return cle(n) + n.s; }).sort().join(); });
+        sig.forEach(function (s) { f[s] = (f[s] || 0) + 1; });
+        var m = 0, note = -1;
+        P.M.forEach(function (l, i) { if (riche[i] < max * 0.6) return; var s = f[sig[i]] + riche[i] / max + (i % 2 ? 0 : 0.5); if (s > note) { note = s; m = i; } });
+        return m;
+      }
+      function boucle(P, m) {
+        var A = P.M[m] || [], S = P.B === 16 && P.M[m + 1] || [], V = {}, perdues = 0, bpm = bpmA(P.m, m * P.B * PAS);
+        [A, S].forEach(function (l, j) { l.forEach(function (n) {
+          var k = V[cle(n)] = V[cle(n)] || { v: n.v, x: n.x, h: [{}, {}], n: [{}, {}], d: 0, t: 0, c: n.c };
+          k.h[j][n.s] = Math.max(k.h[j][n.s] || 0, n.vel); k.n[j][n.s] = (k.n[j][n.s] || 0) + 1; k.d += n.d; k.t++;
+        }); });
+        var L = Object.keys(V).map(function (c) { return V[c]; }), r = [];
+        L.forEach(function (k) {
+          var a = Object.keys(k.h[0]).map(Number), b = Object.keys(k.h[1]).map(Number), pareil = !S.length || a.join() === b.join(), pairs = a.concat(b).every(function (s) { return s % 2 === 0; });
+          var h = {}, rate = 1;
+          if (!pareil && pairs) { rate = 0; a.forEach(function (s) { h[s / 2] = k.h[0][s]; }); b.forEach(function (s) { h[8 + s / 2] = k.h[1][s]; }); }
+          else { h = k.h[0]; if (!pareil) perdues += b.filter(function (s) { return a.indexOf(s) < 0; }).length + a.filter(function (s) { return b.indexOf(s) < 0; }).length; }
+          var pos = Object.keys(h); if (!pos.length) return;
+          var vel = pos.map(function (s) { return h[s]; }), hi = Math.max.apply(null, vel), lo = Math.min.apply(null, vel), seuil = hi - lo >= 12 ? (hi + lo) / 2 : 999;
+          var normales = vel.filter(function (v) { return v < seuil; }), ref = (normales.length ? normales : vel).reduce(function (x, y) { return x + y; }, 0) / (normales.length || vel.length);
+          var steps = []; for (var i = 0; i < STEPS; i++) steps.push(h[i] ? (h[i] >= seuil ? 2 : 1) : 0);
+          var rep = rate ? Math.min.apply(null, a.map(function (s) { return k.n[0][s]; })) - 1 : 0;
+          var p = { tune: k.x, rate: rate, len: rate ? P.B : 16, swing: rate ? P.sw : 0, fx3: Math.min(3, Math.max(0, rep)), vol: clamp((ref / 80 - 0.4) / 0.6 * 80, 25, 95, 80) };
+          if (MELO[k.v]) { p.dec = clamp(50 + 50 * Math.log(Math.max(0.01, k.d / k.t / PPQ * 60 / bpm / 0.8 / VOICES[k.v].dec)) / Math.LN10, 20, 75, 50); p.rev = 15; p.vol = Math.min(p.vol, k.v === "pluck" ? 55 : 65); }
+          r.push({ voice: k.v, steps: steps, p: p, nb: pos.length, rang: k.c === 9 ? 0 : k.v === "bass" || k.v === "acid" ? 1 : 2 });
+        });
+        r.sort(function (a, b) { return b.nb + (b.rang < 2 ? 3 : 0) - a.nb - (a.rang < 2 ? 3 : 0); });
+        var trop = Math.max(0, r.length - MAX); r = r.slice(0, MAX).sort(function (a, b) { return a.rang - b.rang || b.nb - a.nb; });
+        return { data: r.length ? sanitize({ bpm: bpm, master: state.master, tracks: r }) : null, perdues: perdues, trop: trop, bpm: bpm };
+      }
+      return { ecrire: ecrire, est: est, lire: lire, identique: identique, preparer: preparer, meilleur: meilleur, boucle: boucle };
+    })();
+
+    function telecharger(contenu, type, ext) {
+      var d = new Date(), nom = "boite-a-rythme-" + d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2) + ext;
+      var a = el("a"); a.href = URL.createObjectURL(new Blob([contenu], { type: type })); a.download = nom;
       document.body.appendChild(a); a.click(); a.remove();
       setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
-    };
-    var fileInp = $('[data-act="file"]');
-    $('[data-act="import"]').onclick = function () { fileInp.click(); };
+      return nom;
+    }
+    // L'en-tête BOM fait reconnaître l'UTF-8 (accents) par Excel.
+    $('[data-act="export"]').onclick = function () { status("Rythme exporté : « " + telecharger("﻿" + toCSV(), "text/csv;charset=utf-8", ".csv") + " »."); };
+    $('[data-act="export-midi"]').onclick = function () { status("Rythme exporté : « " + telecharger(MIDI.ecrire(), "audio/midi", ".mid") + " ». Les effets (filtre, écho, réverbération…) n'existent pas en MIDI : seuls les notes, le tempo et la force sont transmis aux autres logiciels."); };
+
+    var fileInp = $('[data-act="file"]'), choixMes = $('[data-act="midi-mes"]');
+    $('[data-act="import"]').onclick = function () { fileInp.accept = ".csv,.txt,.json,text/csv,text/plain,application/json"; fileInp.click(); };
+    $('[data-act="import-midi"]').onclick = function () { fileInp.accept = ".mid,.midi,.rmi,audio/midi,audio/x-midi"; fileInp.click(); };
+    function installer(data) {
+      undoState = serialize(); undoBtn.hidden = false; loopSel.value = "";
+      replaceAll(data);
+    }
+    function voies(n) { return n + (n > 1 ? " voies" : " voie"); }
+    function importerMidi(u, nom) {
+      var m = MIDI.lire(u), d = MIDI.identique(m);
+      if (d) { installer(d); status("Rythme chargé depuis « " + nom + " » : " + voies(d.tracks.length) + ", tous les réglages retrouvés."); return; }
+      var P = MIDI.preparer(m), deux = P.B === 16, premier = true;
+      choixMes.innerHTML = "";
+      P.M.forEach(function (l, i) {
+        if (!l.length) return;
+        var o = el("option", null, deux && P.M[i + 1] && P.M[i + 1].length ? "Mesures " + (i + 1) + "-" + (i + 2) : "Mesure " + (i + 1)); o.value = i; choixMes.appendChild(o);
+      });
+      if (!choixMes.options.length) { status("« " + nom + " » ne contient aucune note que la boîte à rythme sait jouer."); return; }
+      choixMes.onchange = function () {
+        var r = MIDI.boucle(P, Number(choixMes.value)); if (!r.data) return;
+        if (premier) installer(r.data); else replaceAll(r.data);
+        premier = false; $('[data-act="midi-champ"]').hidden = choixMes.options.length < 2;
+        var s = "« " + nom + " », " + choixMes.selectedOptions[0].textContent.toLowerCase() + " : " + voies(r.data.tracks.length) + " à " + state.bpm + " BPM.";
+        if (r.perdues) s += " " + r.perdues + " note(s) simplifiée(s) pour tenir dans 16 pas.";
+        if (r.trop) s += " " + voies(r.trop) + " en trop laissée(s) de côté.";
+        if (P.ignorees) s += " " + P.ignorees + " percussion(s) inconnue(s) ignorée(s) dans le fichier.";
+        if (r.bpm !== state.bpm) s += " Tempo d'origine : " + r.bpm + " BPM, hors des limites de la boîte à rythme (40 à 240).";
+        if (P.coupe) s += " Mesure trop longue pour 16 pas : le découpage est approximatif.";
+        status(s);
+      };
+      choixMes.value = MIDI.meilleur(P); choixMes.onchange();
+    }
     fileInp.onchange = function () {
       var f = fileInp.files[0]; if (!f) return;
       var rd = new FileReader();
       rd.onload = function () {
-        var data = null, txt = String(rd.result || "");
+        fileInp.value = "";
+        var u = new Uint8Array(rd.result);
+        if (MIDI.est(u)) {
+          try { importerMidi(u, f.name); } catch (e) { status("Fichier MIDI illisible : « " + f.name + " » (" + e.message + ")."); }
+          return;
+        }
+        var data = null, txt = new TextDecoder("utf-8").decode(u);
         try { data = sanitize(/^\s*\{/.test(txt.replace(/^﻿/, "")) ? JSON.parse(txt.replace(/^﻿/, "")) : fromCSV(txt)); } catch (e) {}
         if (data) {
-          replaceAll(data);
-          status("Rythme chargé depuis « " + f.name + " » : " + data.tracks.length + (data.tracks.length > 1 ? " voies." : " voie.") +
+          installer(data);
+          status("Rythme chargé depuis « " + f.name + " » : " + voies(data.tracks.length) + "." +
             (lastIgnored ? " " + lastIgnored + " ligne(s) ignorée(s) (son inconnu ou au-delà de " + MAX + " voies)." : ""));
-        } else status("Fichier non reconnu : il faut un fichier enregistré par cette boîte à rythme (ligne d'en-tête « voie;son;… »).");
+        } else status("Fichier non reconnu : il faut un fichier MIDI (.mid) ou un CSV enregistré par cette boîte à rythme (ligne d'en-tête « voie;son;… »).");
         lastIgnored = 0;
-        fileInp.value = "";
       };
-      rd.readAsText(f);
+      rd.readAsArrayBuffer(f);
     };
 
     /* ---------- Démarrage ---------- */

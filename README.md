@@ -1,6 +1,6 @@
 # CAPTAIN-RythmBox
 
-Compose des rythmes dans le navigateur : tempo, volume, accents, muet et solo, avec enregistrement en CSV. Un outil gratuit de [Captain Soluce](https://www.captainsoluce.fr).
+Compose des rythmes dans le navigateur : tempo, volume, accents, muet et solo, avec import et export MIDI et CSV. Un outil gratuit de [Captain Soluce](https://www.captainsoluce.fr).
 
 Sur le site : https://www.captainsoluce.fr/captain-rythmbox
 
@@ -16,6 +16,12 @@ Un réglage touché à la main n'est plus piloté, et « Annuler » rend le ryth
 ## Transition entre les boucles
 
 Case « Transition » cochée, une boucle choisie pendant la lecture s'installe progressivement, en 2 à 16 mesures : tempo, voies, potentiomètres et pas du séquenceur. Décochée, elle démarre directement.
+
+## MIDI et CSV
+
+- **CSV** : enregistre et relit le rythme avec tous ses réglages.
+- **Export MIDI** : notes, tempo et force, batterie sur le canal 10 (General MIDI). Les effets ne sont pas transmis aux autres logiciels ; RythmBox retrouve tous ses réglages si le fichier n'a pas été modifié.
+- **Import MIDI** : une ou deux mesures au choix, calées sur 16 pas, 20 voies au plus. Le fichier est lu dans le navigateur, sans envoi.
 
 ## Fichiers
 
