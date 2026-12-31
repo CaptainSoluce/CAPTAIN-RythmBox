@@ -91,7 +91,7 @@ html,body{margin:0;padding:0;background:transparent}
     <label class="csbr-field">Volume <input type="range" min="0" max="100" data-g="master"/></label>
     <span class="csbr-field" data-info="count"></span>
     <button type="button" class="csbr-btn" data-act="clear" title="Éteint tous les pas, garde les réglages">Effacer les pas</button>
-    <select class="csbr-btn csbr-loops" data-act="loops" aria-label="Boucles prêtes" title="110 boucles dans 11 styles, du tempo le plus lent au plus rapide. Change le tempo et les voies."></select>
+    <select class="csbr-btn csbr-loops" data-act="loops" aria-label="Boucles prêtes" title="111 boucles dans 11 styles, du tempo le plus lent au plus rapide. Change le tempo et les voies."></select>
     <label class="csbr-field" title="Coché : pendant la lecture, une nouvelle boucle s'installe progressivement (voies, tempo, potentiomètres et pas). Décoché : elle démarre directement."><input type="checkbox" data-act="fondu"/> Transition</label>
     <select class="csbr-btn" data-act="fondu-duree" aria-label="Durée de la transition" hidden=""><option value="2">en 2 mesures</option><option value="4" selected="">en 4 mesures</option><option value="8">en 8 mesures</option><option value="16">en 16 mesures</option></select>
     <button type="button" class="csbr-btn" data-act="undo" hidden="" title="Revenir au rythme d&#39;avant le chargement de la boucle">↶ Annuler</button>
@@ -205,7 +205,7 @@ html,body{margin:0;padding:0;background:transparent}
       { k: "vol",   l: "Volume",      min: 0,    max: 100, d: 80,  f: pct, h: "Volume de la voie" }
     ];
 
-    /* ---------- Boucles prêtes : 11 styles × 10 boucles ----------
+    /* ---------- Boucles prêtes : 11 styles, 111 boucles ----------
        Chaque boucle : [nom, BPM, swing, voies]. Une voie : [son, pas, réglages].
        Pas : X = accentué, x = actif, . = éteint. Les réglages absents
        gardent leur valeur par défaut. Les noms sont descriptifs : ce sont des
@@ -365,6 +365,9 @@ html,body{margin:0;padding:0;background:transparent}
         .concat(notes("bass", BAS, { rate: 0, drive: 30, dec: 28, vol: 46 }), notes("pluck", { "0": "X.....x.....x...", "7": "..x.....x.....x.", "12": "....x.....x.....", "3": ".x.....x.....x.." }, { snap: 60, dec: 48, dly: 40, rev: 30, vol: 36 }))],
       ["Comptine gabber", 178, 0, [["kick909", F, { drive: 95, tune: 3, dec: 56, vol: 80 }], ["snare909", S24, { drive: 30, vol: 60 }], ["hato", O, { vol: 32 }]]
         .concat(notes("bass", BAS, { rate: 0, drive: 55, dec: 25, vol: 46 }), notes("blip", { "0": "X.x.........x...", "3": "....X.x.........", "-2": "........X......x", "-5": "..........x...x." }, { rate: 0, dec: 72, dly: 25, rev: 35, vol: 32 }))],
+      // Mi mineur, 170 BPM, kicks froids en rafale et synthés eurodance : l'esprit hard dance et cold pop, avec une mélodie originale.
+      ["Miroir sans filtre", 170, 0, [["kick909", "X...X...X...X.xx", { drive: 92, tune: -2, dec: 52, vol: 80 }], ["clap", S24, { rev: 30, vol: 62 }], ["hato", O, { vol: 34 }]]
+        .concat(notes("bass", { "-5": ".x.x............", "3": ".....x.x........", "0": ".........x.x....", "-2": ".............x.x" }, { rate: 0, drive: 50, dec: 26, vol: 50 }), notes("stab", { "-5": "X..x..x.....X..x", "0": "........X..x...." }, { rate: 0, dec: 52, cut: 80, rev: 40, vol: 40 }), notes("pluck", { "14": "X.....x...x.....", "10": "..x........x....", "7": "....X.........X.", "17": "........X.......", "12": ".......x....x..." }, { rate: 0, snap: 80, dec: 58, dly: 30, rev: 40, vol: 48 }))],
       ["Premier métro", 145, 0, [["kick909", F, { drive: 40, tune: 3, dec: 50, vol: 80 }], ["hato", O, { vol: 32 }], ["rim", "...x..x....x..x.", { dly: 30, rev: 20, vol: 34 }]]
         .concat(notes("acid", { "0": "x.xx.xx.x.xx.xx." }, { snap: 35, dec: 40, vol: 36 }), notes("stab", ACC, { rate: 0, att: 20, dec: 68, cut: 70, rev: 50, dly: 20, vol: 40 }), notes("pluck", { "12": "......x.......x.", "7": "...........x...." }, { rate: 0, dly: 50, rev: 45, vol: 36 }))]
     ] });
@@ -938,7 +941,7 @@ html,body{margin:0;padding:0;background:transparent}
     };
     /* ---------- Boucles prêtes ---------- */
     var loopSel = $('[data-act="loops"]'), undoBtn = $('[data-act="undo"]'), undoState = null;
-    loopSel.appendChild(el("option", null, "Boucles prêtes (110)…")).value = "";
+    loopSel.appendChild(el("option", null, "Boucles prêtes (111)…")).value = "";
     LOOPS.forEach(function (st, i) {
       var og = el("optgroup"); og.label = st.s + " · " + st.r + " BPM";
       st.l.forEach(function (L, j) { var o = el("option", null, L[0] + " · " + L[1] + " BPM"); o.value = i + "-" + j; og.appendChild(o); });
