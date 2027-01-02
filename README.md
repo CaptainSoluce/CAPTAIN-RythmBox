@@ -15,6 +15,18 @@ Avec les deux cases, chaque boucle évolue pendant le nombre de mesures choisi, 
 
 Un réglage touché à la main n'est plus piloté, et « Annuler » rend le rythme de départ. Ce sont des règles musicales avec une part de hasard, calculées dans le navigateur : aucun modèle d'IA, aucun envoi de données.
 
+## Piano
+
+- **Clavier d'une octave**, à la souris, au doigt ou au clavier de l'ordinateur, avec 8 instruments.
+- **Accords magiques** : huit accords de la même gamme, sans triton, qui s'enchaînent dans n'importe quel ordre, dans 12 tonalités.
+- **Piano automatique**, calé sur la boucle. « Voyage planant » évolue pendant 2 à 15 minutes, en six étapes, avec des accords longs et une mélodie inventée. Les autres jeux sont rythmés : ballade, arpège, house, disco, funk, techno, film.
+
+Le piano n'est pas enregistré dans les fichiers CSV et MIDI.
+
+## Boucles prêtes
+
+161 boucles originales dans 16 styles, du dub à la musique de film.
+
 ## Transition entre les boucles
 
 Case « Transition » cochée, une boucle choisie pendant la lecture s'installe progressivement, en 2 à 16 mesures : tempo, voies, potentiomètres et pas du séquenceur. Décochée, elle démarre directement.

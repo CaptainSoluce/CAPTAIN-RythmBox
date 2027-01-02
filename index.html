@@ -83,6 +83,28 @@ html,body{margin:0;padding:0;background:transparent}
 .csbr-pil-txt{flex:1 1 100%;color:var(--mut);font-size:12px;min-height:32px}
 .csbr-field input[type=checkbox]{width:16px;height:16px;accent-color:var(--acc)}
 .csbr-field[hidden]{display:none}
+.csbr-pia{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:10px}
+.csbr-pia-l{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-bottom:10px}
+.csbr-pia-l b{font-size:14px}
+.csbr-pia select{background:#262c34;border:1px solid var(--line);border-radius:6px;padding:5px;color:var(--txt);max-width:230px}
+.csbr-pia .csbr-btn.is-on{background:var(--on);border-color:var(--on);color:#111;font-weight:700}
+.csbr-pia-c{display:flex;flex-wrap:wrap;gap:12px}
+.csbr-clav{position:relative;flex:1 1 320px;max-width:520px;height:150px;touch-action:none;user-select:none;-webkit-user-select:none}
+.csbr-clav button{position:absolute;top:0;padding:0 0 6px;border:1px solid #11151a;border-radius:0 0 7px 7px;cursor:pointer;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;font-size:11px;touch-action:none}
+.csbr-clav .bl{width:12.5%;height:150px;background:#f2f4f7;color:#3a434e}
+.csbr-clav .no{width:8%;height:92px;background:#14171c;color:#b9c2cd;z-index:1}
+.csbr-clav button.ton::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--acc);margin-bottom:4px}
+.csbr-clav button.is-on{background:var(--on);color:#0b2233}
+.csbr-clav button:focus-visible,.csbr-acc button:focus-visible{outline:2px solid var(--acc);outline-offset:-3px}
+.csbr-acc{flex:1 1 320px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.csbr-acc button{min-height:71px;background:#262c34;border:1px solid var(--line);border-radius:10px;cursor:pointer;padding:6px 4px;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.csbr-acc button:hover{border-color:var(--mut)}
+.csbr-acc button b{display:block;font-size:15px}
+.csbr-acc button span{font-size:11px;color:var(--mut)}
+.csbr-acc button.is-on{background:var(--acc);border-color:var(--acc);color:#111}
+.csbr-acc button.is-on span{color:#2b1500}
+.csbr-acc button.is-next{border:2px dashed var(--acc)}
+.csbr-pia-txt{color:var(--mut);font-size:12px;margin-top:10px;min-height:16px}
 .csbr-help{color:var(--mut);font-size:12px;margin-top:6px}
 .csbr-help i{display:inline-block;width:10px;height:10px;border-radius:2px;vertical-align:-1px;margin:0 3px}
 </style>
@@ -94,7 +116,7 @@ html,body{margin:0;padding:0;background:transparent}
     <label class="csbr-field">Volume <input type="range" min="0" max="100" data-g="master"/></label>
     <span class="csbr-field" data-info="count"></span>
     <button type="button" class="csbr-btn" data-act="clear" title="Éteint tous les pas, garde les réglages">Effacer les pas</button>
-    <select class="csbr-btn csbr-loops" data-act="loops" aria-label="Boucles prêtes" title="111 boucles dans 11 styles, du tempo le plus lent au plus rapide. Change le tempo et les voies."></select>
+    <select class="csbr-btn csbr-loops" data-act="loops" aria-label="Boucles prêtes" title="161 boucles dans 16 styles, du tempo le plus lent au plus rapide. Change le tempo et les voies."></select>
     <label class="csbr-field" title="Coché : pendant la lecture, une nouvelle boucle s'installe progressivement (voies, tempo, potentiomètres et pas). Décoché : elle démarre directement."><input type="checkbox" data-act="fondu"/> Transition</label>
     <select class="csbr-btn" data-act="fondu-duree" aria-label="Durée de la transition" hidden=""><option value="2">en 2 mesures</option><option value="4" selected="">en 4 mesures</option><option value="8">en 8 mesures</option><option value="16">en 16 mesures</option></select>
     <button type="button" class="csbr-btn" data-act="undo" hidden="" title="Revenir au rythme d&#39;avant le chargement de la boucle">↶ Annuler</button>
@@ -117,6 +139,30 @@ html,body{margin:0;padding:0;background:transparent}
     <label class="csbr-field" data-pil="champ-vers" hidden="">Vers <select data-pil="vers"><option value="proche">Un tempo proche</option><option value="meme">Le même style</option><option value="hasard">Au hasard</option></select></label>
     <button type="button" class="csbr-btn" data-pil="go">✈ Lancer le pilote</button>
     <div class="csbr-pil-txt" data-pil="txt">Le pilote bouge les boutons pendant la lecture. Un potentiomètre bleu est en train d'être piloté. Vous gardez la main : un réglage que vous touchez n'est plus piloté.</div>
+  </div>
+  <div class="csbr-pia">
+    <div class="csbr-pia-l">
+      <b>Piano</b>
+      <label class="csbr-field">Instrument <select data-pia="inst"></select></label>
+      <label class="csbr-field" title="Les accords et les touches marquées d'un point orange suivent cette tonalité">Tonalité <select data-pia="ton"></select></label>
+      <label class="csbr-field">Octave <select data-pia="oct"><option value="-1">grave</option><option value="0" selected="">médium</option><option value="1">aiguë</option></select></label>
+      <label class="csbr-field">Volume <input type="range" min="0" max="100" value="70" data-pia="vol" aria-label="Volume du piano"/></label>
+      <label class="csbr-field" title="Notes : Q S D F G H J K et Z E T Y U sur un clavier français. Accords : chiffres 1 à 8."><input type="checkbox" data-pia="ordi"/> Jouer avec le clavier de l'ordinateur</label>
+    </div>
+    <div class="csbr-pia-l">
+      <button type="button" class="csbr-btn" data-pia="auto" aria-pressed="false">♫ Lancer le piano automatique</button>
+      <label class="csbr-field">Jeu <select data-pia="jeu"></select></label>
+      <label class="csbr-field" data-pia="champ-voyage" title="Brume, éveil, envol, sommet, apesanteur, retour. Le voyage suivant repart dans une tonalité voisine.">Un voyage dure <select data-pia="voyage"><option value="2">2 minutes</option><option value="4" selected="">4 minutes</option><option value="8">8 minutes</option><option value="15">15 minutes</option></select></label>
+      <label class="csbr-field" data-pia="champ-resp" title="La batterie se tait au début et dans l'apesanteur, puis revient peu à peu. Décoché : elle joue tout le temps."><input type="checkbox" data-pia="resp" checked=""/> Faire respirer la batterie</label>
+      <label class="csbr-field" data-pia="champ-duree">Change d'accord toutes les <select data-pia="duree"><option value="1">mesures</option><option value="2" selected="">2 mesures</option><option value="4">4 mesures</option></select></label>
+      <label class="csbr-field" title="Décoché : le piano garde votre accord jusqu'au suivant"><input type="checkbox" data-pia="hasard" checked=""/> Enchaîner les accords tout seul</label>
+      <label class="csbr-field" title="Coupe les basses et synthés de la boucle, qui peuvent être dans une autre tonalité, tant que le piano automatique joue"><input type="checkbox" data-pia="place" checked=""/> Couper les synthés de la boucle</label>
+    </div>
+    <div class="csbr-pia-c">
+      <div class="csbr-clav" role="group" aria-label="Clavier d'une octave"></div>
+      <div class="csbr-acc" role="group" aria-label="Accords magiques"></div>
+    </div>
+    <div class="csbr-pia-txt" data-pia="txt" aria-live="polite">Accords magiques : jouez-les dans n'importe quel ordre, ils vont toujours ensemble.</div>
   </div>
   <div class="csbr-tracks"></div>
   <div class="csbr-help">
@@ -214,7 +260,7 @@ html,body{margin:0;padding:0;background:transparent}
       { k: "vol",   l: "Volume",      min: 0,    max: 100, d: 80,  f: pct, h: "Volume de la voie" }
     ];
 
-    /* ---------- Boucles prêtes : 11 styles, 111 boucles ----------
+    /* ---------- Boucles prêtes : 16 styles, 161 boucles ----------
        Chaque boucle : [nom, BPM, swing, voies]. Une voie : [son, pas, réglages].
        Pas : X = accentué, x = actif, . = éteint. Les réglages absents
        gardent leur valeur par défaut. Les noms sont descriptifs : ce sont des
@@ -380,6 +426,69 @@ html,body{margin:0;padding:0;background:transparent}
       ["Premier métro", 145, 0, [["kick909", F, { drive: 40, tune: 3, dec: 50, vol: 80 }], ["hato", O, { vol: 32 }], ["rim", "...x..x....x..x.", { dly: 30, rev: 20, vol: 34 }]]
         .concat(notes("acid", { "0": "x.xx.xx.x.xx.xx." }, { snap: 35, dec: 40, vol: 36 }), notes("stab", ACC, { rate: 0, att: 20, dec: 68, cut: 70, rev: 50, dly: 20, vol: 40 }), notes("pluck", { "12": "......x.......x.", "7": "...........x...." }, { rate: 0, dly: 50, rev: 45, vol: 36 }))]
     ] });
+
+    /* Styles ajoutés avec le piano. Motifs originaux, typiques du style, sans reprise d'un morceau existant. */
+    LOOPS.push(
+      { s: "Techno", r: "126–140", l: [
+        ["Hangar", 132, 0, [["kick909", F, { drive: 25 }], ["hato", O, { vol: 40 }], ["clap", S24, { rev: 30, vol: 60 }], ["sub", "..x...x...x...x.", { dec: 30, vol: 60 }]]],
+        ["Ligne droite", 128, 0, [["kick909", F, {}], ["hatc", H16, { vol: 28 }], ["rim", "...x......x..x..", { vol: 40, echo: 25 }]]],
+        ["Tunnel", 134, 0, [["kick909", F, { drive: 35 }], ["tomb", "..x..x....x..x..", { vol: 45, dec: 35 }], ["hato", O, { vol: 35 }], ["ride", H8, { vol: 20 }]]],
+        ["Nuit blanche", 130, 0, [["kick909", F, {}], ["clap", "....x.......x..x", { rev: 35, vol: 55 }], ["mara", H16, { vol: 30 }], ["bell", "......x.........", { dly: 60, rev: 40, vol: 28 }]]],
+        ["Rouage", 136, 0, [["kick909", F, { drive: 40 }], ["wood", "x..x..x..x..x...", { vol: 35, len: 15 }], ["hato", O, { vol: 38 }], ["snare909", "............x...", { rev: 30, vol: 50 }]]],
+        ["Béton", 138, 0, [["kick909", F, { drive: 65, dec: 55 }], ["hatc", "..x...x...x...x.", { vol: 45 }], ["china", "........x.......", { vol: 22, rev: 30 }], ["sub", "..xx..xx..xx..xx", { dec: 22, vol: 55 }]]],
+        ["Minimal feutré", 126, 10, [["kick", F, { dec: 42 }], ["snap", S24, { rev: 25, vol: 50 }], ["hatc", "..x..xx...x..xx.", { vol: 32 }], ["blip", "...x.......x....", { dly: 45, vol: 18, tune: -12 }]]],
+        ["Houle", 131, 0, [["kick909", F, {}], ["hato", O, { vol: 34, cut: 70 }], ["stab", "...x..x.........", { dly: 55, rev: 40, cut: 50, vol: 34 }], ["ride", "..x...x...x...x.", { vol: 20 }]]],
+        ["Percussions de cave", 129, 5, [["kick909", F, {}], ["conga", "..x..x.x..x..x..", { vol: 45 }], ["bongoh", ".x....x..x....x.", { vol: 35 }], ["hato", O, { vol: 35 }]]],
+        ["Dernière heure", 140, 0, [["kick909", "X...X...X...X.x.", { drive: 45 }], ["clap", S24, { rev: 20, vol: 60 }], ["hatc", H16, { vol: 30 }], ["hato", O, { vol: 42 }], ["riser", "x...............", { dec: 70, vol: 20 }]]]
+      ] },
+      { s: "House", r: "118–128", l: [
+        ["Salon du dimanche", 120, 20, [["kick909", F, { dec: 48 }], ["clap", S24, { rev: 20, vol: 60 }], ["hato", O, { vol: 42 }], ["mara", H16, { vol: 25 }]]],
+        ["Toit terrasse", 122, 15, [["kick909", F, {}], ["snap", S24, { rev: 30 }], ["hatc", "x.xxx.xxx.xxx.xx", { vol: 32 }], ["conga", "...x..x....x..x.", { vol: 45 }]]],
+        ["Vinyle chaud", 118, 25, [["kick", F, { dec: 55, fx1: 15 }], ["clap", S24, { vol: 55 }], ["hato", O, { vol: 38, cut: 75 }], ["tamb", "..x.x.x...x.x.x.", { vol: 30 }]]],
+        ["Main levée", 126, 0, [["kick909", F, {}], ["clap", S24, { rev: 25 }], ["hato", O, { vol: 48 }], ["ride", F, { vol: 20 }], ["crash", "x...............", { vol: 18, rate: 0 }]]],
+        ["Basse ronde", 124, 15, [["kick909", F, {}], ["clap", S24, {}], ["hatc", H8, { vol: 35 }], ["bass", "..x..x....x..x..", { dec: 30, vol: 70 }]]],
+        ["Soulful", 121, 22, [["kick909", F, { dec: 45 }], ["rim", "...x..x...x.....", { vol: 45 }], ["clap", S24, { vol: 50 }], ["tamb", H16, { vol: 24 }], ["hato", O, { vol: 36 }]]],
+        ["Cowbell party", 125, 10, [["kick909", F, {}], ["clap", S24, {}], ["cow", "x..x..x...x.x...", { vol: 28 }], ["hato", O, { vol: 42 }]]],
+        ["Matin calme", 119, 18, [["kick", F, { dec: 45 }], ["snap", S24, { rev: 40, vol: 55 }], ["hatc", "..x...x...x...xx", { vol: 32 }], ["tri", "......x.........", { rev: 45, vol: 22 }]]],
+        ["Piste bondée", 128, 5, [["kick909", F, { drive: 20 }], ["clap", "....X.......X.x.", { rev: 15 }], ["hato", O, { vol: 46 }], ["hatc", H16, { vol: 26 }], ["timbale", "..........x..x..", { vol: 32 }]]],
+        ["Saccade", 123, 30, [["kick909", "X...X...X..xX...", {}], ["snare909", S24, { vol: 60 }], ["hatc", "x.xx..xxx.xx..xx", { vol: 32 }], ["wood", "...x.....x....x.", { vol: 32 }]]]
+      ] },
+      { s: "Disco", r: "108–126", l: [
+        ["Boule à facettes", 116, 0, [["kick", F, {}], ["snare", S24, { rev: 15 }], ["hato", O, { vol: 48 }], ["hatc", "xx.xxx.xxx.xxx.x", { vol: 30 }]]],
+        ["Octaves qui dansent", 118, 0, [["kick", F, {}], ["clap", S24, { rev: 15 }], ["hato", O, { vol: 45 }], ["bass", "x...x...x...x...", { dec: 22, vol: 70 }], ["bass", "..x...x...x...x.", { tune: 12, dec: 20, vol: 60 }]]],
+        ["Tambourin du samedi", 120, 0, [["kick", F, {}], ["snare", S24, {}], ["tamb", H16, { vol: 38 }], ["hato", O, { vol: 42 }]]],
+        ["Paillettes", 122, 0, [["kick", F, {}], ["clap", S24, { rev: 25 }], ["hato", O, { vol: 45 }], ["tri", "x.....x.....x...", { vol: 24 }], ["conga", "...x..xx...x..xx", { vol: 42 }]]],
+        ["Patins à roulettes", 110, 12, [["kick", F, {}], ["snare", S24, { rev: 15 }], ["hatc", H16, { vol: 35 }], ["cow", "....x.....x.....", { vol: 24 }]]],
+        ["Disco lente", 108, 10, [["kick", F, { dec: 55 }], ["clap", S24, { rev: 30 }], ["hato", O, { vol: 38 }], ["bongoh", "..xx..x...xx..x.", { vol: 35 }]]],
+        ["Cordes en vue", 119, 0, [["kick", F, {}], ["snare", "....X.......X.xx", { rev: 15, vol: 70 }], ["hato", O, { vol: 45 }], ["crash", "x...............", { rate: 0, vol: 22 }]]],
+        ["Syndrum", 121, 0, [["kick", F, {}], ["clap", S24, {}], ["hato", O, { vol: 42 }], ["zap", "..........x...x.", { vol: 22, tune: -5 }], ["tomh", ".............xx.", { vol: 42 }]]],
+        ["Boogie", 112, 15, [["kick", "X.....x.X.....x.", {}], ["clap", S24, { rev: 15 }], ["hatc", H16, { vol: 32 }], ["hato", "......x.......x.", { vol: 36 }]]],
+        ["Marathon de danse", 126, 0, [["kick", F, {}], ["snare", S24, {}], ["hato", O, { vol: 48 }], ["hatc", H16, { vol: 28 }], ["agogo", "x..x..x.x..x..x.", { vol: 22 }]]]
+      ] },
+      { s: "Drum and bass", r: "165–178", l: [
+        ["Deux pas", 172, 0, [["kick", "X.........X.....", { dec: 42 }], ["snare", S24, { rev: 12 }], ["hatc", H8, { vol: 40 }], ["sub", "X.........x.....", { dec: 65, vol: 70 }]]],
+        ["Liquide", 170, 5, [["kick", "X.........X.....", {}], ["snare", "....X..x....X..x", { rev: 25, vol: 65 }], ["ride", H8, { vol: 26 }], ["mara", H16, { vol: 22 }]]],
+        ["Rouleau", 174, 0, [["kick", "X..x......X.....", {}], ["snare909", S24, { rev: 10 }], ["hatc", H16, { vol: 30 }], ["sub", "X.x..x.x..x.x.x.", { dec: 30, vol: 62 }]]],
+        ["Fantômes rapides", 173, 0, [["kick", "X.........X.....", {}], ["snare", S24, {}], ["snare", ".......x.x.....x", { vol: 28 }], ["hatc", H8, { vol: 36 }]]],
+        ["Pluie d'acier", 176, 0, [["kick", "X.x.......X.....", { drive: 30 }], ["snare909", S24, { drive: 25 }], ["hato", O, { vol: 30 }], ["hatc", H16, { vol: 28 }]]],
+        ["Demi-temps", 170, 0, [["kick", "X.....x.........", { dec: 60 }], ["snare", "........X.......", { rev: 35 }], ["hatc", "x.x.x.xxx.x.x.xx", { vol: 32 }], ["sub", "X.....x.....x...", { dec: 70, vol: 72 }]]],
+        ["Saut", 175, 0, [["kick", "X.......x.X.....", {}], ["snare909", S24, {}], ["hato", "..x...x...x...x.", { vol: 30 }], ["wood", "...x..x....x..x.", { vol: 26 }]]],
+        ["Brouillard", 168, 5, [["kick", "X.........X..x..", {}], ["snare", S24, { rev: 50, vol: 62 }], ["ride", "x...x...x...x...", { vol: 24, rev: 25 }], ["bell", "......x.........", { rate: 0, dly: 60, rev: 50, vol: 24 }]]],
+        ["Casse nette", 174, 0, [["kick", "X.X.......XX....", {}], ["snare", "....X..x.x..X..x", { vol: 68 }], ["hatc", H8, { vol: 38 }]]],
+        ["Neurones", 178, 0, [["kick909", "X.........X.....", { drive: 45 }], ["snare909", S24, { drive: 30, rev: 10 }], ["hatc", H16, { vol: 26 }], ["acid", "X..x..x...x..x..", { cut: 60, drive: 50, dec: 45, vol: 36 }]]]
+      ] },
+      { s: "Musique de film", r: "60–150", l: [
+        ["Poursuite", 140, 0, [["tomb", "X..x..x.X..x..x.", { rev: 30 }], ["tomh", "...x..x....x..xx", { rev: 25, vol: 55 }], ["snare", "x.xxx.xxx.xxx.xx", { vol: 25 }], ["crash", "X...............", { rate: 0, vol: 30, rev: 40 }]]],
+        ["Tambours de guerre", 90, 0, [["tomb", "X.....X.X.......", { dec: 75, rev: 50 }], ["kick", "X.....X.X.......", { dec: 70, rev: 30 }], ["tomh", "............x.xx", { rev: 45, vol: 55 }]]],
+        ["Suspense", 70, 0, [["kick", "X.x.............", { dec: 45, vol: 60 }], ["clave", "x...x...x...x...", { vol: 22, rev: 50 }], ["riser", "x...............", { rate: 0, dec: 90, vol: 22, rev: 40 }]]],
+        ["Espace profond", 60, 0, [["sub", "X...............", { dec: 90, rev: 30 }], ["gong", "X...............", { rate: 0, vol: 25, rev: 60 }], ["tri", "......x.........", { rev: 70, dly: 50, vol: 22 }]]],
+        ["Marche héroïque", 100, 0, [["snare", "X..xX.x.X..xXxxx", { vol: 48, rev: 25 }], ["tomb", "X.......X.......", { dec: 65, rev: 35 }], ["crash", "X...............", { rate: 0, vol: 28, rev: 35 }]]],
+        ["Compte à rebours", 120, 0, [["wood", "x...x...x...x...", { vol: 38, rev: 30 }], ["tomb", "X.......X.....x.", { dec: 60, rev: 40 }], ["hatc", H16, { vol: 18 }], ["riser", "x...............", { rate: 0, dec: 85, vol: 24 }]]],
+        ["Générique de fin", 76, 0, [["kick", "X.......x.......", { dec: 60, rev: 15 }], ["snare", S24, { rev: 55, vol: 50 }], ["ride", H8, { vol: 22 }], ["tamb", S24, { vol: 22, rev: 30 }]]],
+        ["Désert", 84, 10, [["conga", "x..x..x.x..x.x..", { rev: 35 }], ["tomb", "X.........x.....", { dec: 65, rev: 40 }], ["tamb", "....x.......x...", { vol: 32, rev: 30 }], ["mara", H8, { vol: 24 }]]],
+        ["Assaut final", 150, 0, [["tomb", "X.xxX.xxX.xxX.xx", { rev: 25, vol: 65 }], ["kick", F, { dec: 55, drive: 20 }], ["snare909", S24, { rev: 35 }], ["china", "X...............", { rate: 0, vol: 30, rev: 35 }]]],
+        ["Enquête de nuit", 92, 35, [["ride", "x...x.x.x...x.x.", { vol: 32 }], ["snap", S24, { rev: 35, vol: 50 }], ["kick", "x.........x.....", { vol: 55 }], ["bass", "x...x...x...x...", { dec: 32, vol: 50 }]]]
+      ] });
 
     // Dans chaque style, les boucles sont toujours présentées du tempo le plus lent au plus rapide.
     LOOPS.forEach(function (st) { st.l.sort(function (a, b) { return a[1] - b[1]; }); });
@@ -765,6 +874,7 @@ html,body{margin:0;padding:0;background:transparent}
           tracks.forEach(function (t) { if (Math.abs(t.next - clock.next) < stepDur(t) / 2) t.next = clock.next; });
           state.bpm = pilote.tempo(); t0 = clock.next - clock.pos * 60 / state.bpm / 4; syncGlobals();
         }
+        piano.pas(clock.next, clock.bar, clock.pos);
         clock.next += 60 / state.bpm / 4;
         clock.pos = (clock.pos + 1) % STEPS;
         if (clock.pos === 0) clock.bar++;
@@ -780,7 +890,7 @@ html,body{margin:0;padding:0;background:transparent}
           if (t.pos >= t.p.len) t.pos = 0;
           var d = stepDur(t), pos = t.pos, st = t.steps[pos];
           var when = t.next + (pos % 2 ? d * (t.p.swing / 100) * 0.5 : 0);
-          if (st && !t.mute && (!solo || t.solo) && Math.random() * 100 < t.p.val) {
+          if (st && !t.mute && !piano.couvre(t) && (!solo || t.solo) && Math.random() * 100 < t.p.val) {
             var vel = st === 2 ? 0.75 * (1 + t.p.acc / 100 * 0.7) : 0.75, rep = t.p.fx3 + 1;
             for (var k = 0; k < rep; k++) trigger(t, when + k * d / rep, vel * (1 - k * 0.15));
           }
@@ -824,7 +934,7 @@ html,body{margin:0;padding:0;background:transparent}
       playing = false; clearInterval(timer); cancelAnimationFrame(raf); vis = [];
       tracks.forEach(function (t) { playhead(t, null); });
       var b = $('[data-act="play"]'); b.textContent = "▶ Lecture"; b.classList.remove("is-on");
-      pilote.finir();
+      pilote.finir(); piano.silence();
     }
     function audition(t) {
       if (!audio()) return;
@@ -949,9 +1059,291 @@ html,body{margin:0;padding:0;background:transparent}
       tracks.forEach(function (t) { t.steps = t.steps.map(function () { return 0; }); });
       renderAll(); save(); status("Tous les pas sont éteints.");
     };
+    /* ---------- Piano : clavier d'une octave, accords magiques, jeu automatique ----------
+       Accords magiques : les huit accords sortent de la même gamme, aucun ne contient le triton (l'intervalle
+       le plus tendu), et deux accords quelconques ont toujours au moins une note en commun. */
+    var piano = (function () {
+      var ui = function (n) { return $('[data-pia="' + n + '"]'); };
+      var NOMS = ["Do", "Do♯", "Ré", "Mi♭", "Mi", "Fa", "Fa♯", "Sol", "La♭", "La", "Si♭", "Si"];
+      var GAMME = [0, 2, 4, 5, 7, 9, 11];
+      // [basse, notes, suffixe, caractère], en demi-tons depuis la tonique majeure
+      var ACCORDS = [
+        [0, [0, 4, 7, 2], " add9", "Lumière"], [9, [9, 0, 4, 7], "m7", "Nostalgie"],
+        [5, [5, 9, 0, 7], " add9", "Ampleur"], [7, [7, 11, 2, 9], " add9", "Élan"],
+        [2, [2, 5, 9, 0], "m7", "Douceur"], [4, [4, 7, 11, 2], "m7", "Rêve"],
+        [2, [2, 7, 9, 0], "7sus4", "Attente"], [0, [0, 4, 9, 2], "6/9", "Retour"]];
+      // Instruments : a attaque, d déclin (0 = son tenu), r relâchement, v volume
+      var INST = {
+        piano: { nom: "Piano", a: 0.003, d: 0.55, r: 0.09, v: 0.30 }, epiano: { nom: "Piano électrique", a: 0.003, d: 0.8, r: 0.12, v: 0.26 },
+        orgue: { nom: "Orgue", a: 0.012, d: 0, r: 0.04, v: 0.13 }, cordes: { nom: "Cordes", a: 0.22, d: 0, r: 0.28, v: 0.11 },
+        cuivres: { nom: "Cuivres", a: 0.035, d: 0, r: 0.07, v: 0.11 }, guitare: { nom: "Guitare", a: 0.002, d: 0.28, r: 0.06, v: 0.24 },
+        vibra: { nom: "Vibraphone", a: 0.002, d: 0.9, r: 0.3, v: 0.28 }, basse: { nom: "Basse", a: 0.004, d: 0.4, r: 0.06, v: 0.36 } };
+      // Jeux automatiques sur 16 pas. a : accord, b : basse, n : notes de l'accord une à une ; d : durée en pas
+      var JEUX = {
+        nappe:   { nom: "Nappe tenue", a: "x...............", b: "x...............", d: 15.5 },
+        ballade: { nom: "Ballade", a: "x...x...x...x...", b: "x.......x.......", d: 3.6 },
+        arpege:  { nom: "Arpège", n: "x.x.x.x.x.x.x.x.", b: "x...............", d: 2.5 },
+        house:   { nom: "House", a: "x..x..x...x..x..", b: "..x...x...x...x.", d: 1.3 },
+        disco:   { nom: "Disco", a: "..x...x...x...x.", b: "x.o.x.o.x.o.x.o.", d: 1.4 },
+        funk:    { nom: "Funk", a: "x..x..x....x..x.", b: "x.....x...x.....", d: 0.7 },
+        techno:  { nom: "Techno", a: "...x..x....x..x.", b: "..x...x...x...x.", d: 1 },
+        film:    { nom: "Musique de film", a: "x...............", n: "xxxxxxxxxxxxxxxx", b: "x.......x.......", d: 15.5 } };
+      var sortie = null, auto = false, cour = 1, suiv = null, depuis = null, voix = null, sens = [0, 1, 2, 3, 2, 1], tenues = {}, sons = [], clav = $(".csbr-clav"), box = $(".csbr-acc"), touches = [], pads = [];
+      var tonique = function () { return Number(ui("ton").value); };
+      var dire = function (s) { ui("txt").textContent = s; };
+      function pret() {
+        if (!audio()) return false;
+        if (!sortie) {
+          sortie = ctx.createGain(); sortie.connect(sum); var env = ctx.createGain(); env.gain.value = 0.22; sortie.connect(env); env.connect(bus.rev); volume();
+        }
+        return true;
+      }
+      function volume() { if (sortie) sortie.gain.value = Math.pow(ui("vol").value / 100, 1.5) * 1.6; }
+      /* Joue une note MIDI. Sans durée, elle tient jusqu'à l'appel de la fonction rendue. */
+      function note(nom, m, t, duree, vel, vers0) {
+        var I = INST[nom], f = 440 * Math.pow(2, (m - 69) / 12), g = ctx.createGain(), osc = [], p = I.v * vel;
+        g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(p, t + I.a);
+        var tau = I.d * Math.pow(2, (60 - m) / 24); // les graves résonnent plus longtemps
+        if (I.d) g.gain.setTargetAtTime(0, t + I.a, tau);
+        g.connect(vers0 || sortie);
+        function o(type, r, niv, vers, det) {
+          var x = ctx.createOscillator(), y = ctx.createGain(); x.type = type; x.frequency.value = f * r; if (det) x.detune.value = det;
+          y.gain.value = niv; x.connect(y); y.connect(vers || g); osc.push(x); return y.gain;
+        }
+        function filtre(de, a, k, q) { var b = ctx.createBiquadFilter(); b.type = "lowpass"; b.Q.value = q || 0.5; b.frequency.setValueAtTime(Math.min(16000, de), t); b.frequency.setTargetAtTime(Math.min(16000, a), t, k); b.connect(g); return b; }
+        function fm(r, index, k) { // modulation de fréquence sur la première voix
+          var x = ctx.createOscillator(), y = ctx.createGain(); x.frequency.value = f * r; y.gain.setValueAtTime(f * index, t); y.gain.setTargetAtTime(0, t, k); x.connect(y); y.connect(osc[0].frequency); osc.push(x);
+        }
+        var b;
+        if (nom === "piano") { b = filtre(f * 9 + 900, f * 2 + 300, 0.25); o("triangle", 1, 0.8, b); o("sawtooth", 1, 0.22, b, 4); o("sine", 2, 0.25, b, -3); o("sine", 3.01, 0.1, b); }
+        else if (nom === "epiano") { o("sine", 1, 0.9); o("sine", 2, 0.12); fm(1, 1.1, 0.35); fm(14, 0.9, 0.04); }
+        else if (nom === "orgue") { [[0.5, 0.5], [1, 0.9], [2, 0.5], [3, 0.3], [4, 0.2], [6, 0.1]].forEach(function (h) { o("sine", h[0], h[1]); }); }
+        else if (nom === "cordes") { b = filtre(700, 2600, 0.3); [-9, 0, 8].forEach(function (c) { o("sawtooth", 1, 0.5, b, c); }); o("sawtooth", 2, 0.15, b, 5); }
+        else if (nom === "cuivres") { b = filtre(f * 1.5, f * 7 + 500, 0.06, 1); o("sawtooth", 1, 0.7, b, -5); o("sawtooth", 1, 0.7, b, 6); }
+        else if (nom === "guitare") { b = filtre(f * 10 + 600, f * 1.5, 0.12, 1); o("sawtooth", 1, 0.6, b); o("square", 1, 0.25, b, 3); }
+        else if (nom === "vibra") { o("sine", 1, 0.9); var h4 = o("sine", 4, 0.3); h4.setTargetAtTime(0, t, 0.12); }
+        else { b = filtre(f * 8 + 200, f * 2, 0.15, 1); o("sawtooth", 1, 0.5, b); o("sine", 1, 0.7, b); }
+        osc.forEach(function (x) { x.start(t); });
+        var s = { fini: false };
+        s.stop = function (q) {
+          if (s.fini) return; s.fini = true;
+          q = Math.max(q, t + I.a); g.gain.setTargetAtTime(0, q, I.r);
+          osc.forEach(function (x) { x.stop(q + I.r * 8); });
+        };
+        osc[0].onended = function () { g.disconnect(); sons = sons.filter(function (x) { return x !== s; }); };
+        s.coupe = function () { g.gain.cancelScheduledValues(0); g.gain.setTargetAtTime(0, ctx.currentTime, 0.02); osc.forEach(function (x) { try { x.stop(ctx.currentTime + 0.2); } catch (e) {} }); };
+        sons.push(s);
+        if (duree != null) s.stop(t + duree); else if (I.d) osc.forEach(function (x) { x.stop(t + tau * 9); });
+        return s;
+      }
+      /* Renversement le plus proche de l'accord précédent : les doigts bougent le moins possible. */
+      function voicing(k) {
+        var T = tonique(), pcs = ACCORDS[k][1].map(function (n) { return (n + T) % 12; }), best = null, cout = 1e9;
+        var ref = voix || [60, 64, 67, 71];
+        for (var bas = 55; bas <= 66; bas++) {
+          if (pcs.indexOf(bas % 12) < 0) continue;
+          var v = pcs.map(function (p) { return bas + ((p - bas) % 12 + 12) % 12; }).sort(function (a, b) { return a - b; });
+          var c = v.reduce(function (s, n, i) { return s + Math.abs(n - ref[i]); }, 0) + Math.abs(v[0] - 60) * 0.3;
+          if (c < cout) { cout = c; best = v; }
+        }
+        return best;
+      }
+      var octave = function () { return 12 * Number(ui("oct").value); };
+      var basse = function (k) { var b = (ACCORDS[k][0] + tonique()) % 12 + 36; return b > 43 ? b - 12 : b; };
+      function eclaire(notes, t, duree) {
+        var d = Math.max(0, (t - ctx.currentTime) * 1000), pcs = notes.map(function (n) { return n % 12; });
+        setTimeout(function () {
+          touches.forEach(function (x) { if (pcs.indexOf(x.pc) >= 0) { x.el.classList.add("is-on"); x.n = (x.n || 0) + 1; } });
+          setTimeout(function () { touches.forEach(function (x) { if (pcs.indexOf(x.pc) >= 0 && --x.n <= 0) { x.n = 0; x.el.classList.remove("is-on"); } }); }, Math.max(90, duree * 1000 - 30));
+        }, d);
+      }
+      function marquer() { pads.forEach(function (p, i) { p.classList.toggle("is-on", auto && i === cour); p.classList.toggle("is-next", auto && i === suiv); }); }
+      function nomAccord(k) { return NOMS[(ACCORDS[k][0] + tonique()) % 12] + ACCORDS[k][2]; }
+      function nommer() {
+        pads.forEach(function (p, i) { p.firstChild.textContent = nomAccord(i); });
+        touches.forEach(function (x) { x.el.classList.toggle("ton", GAMME.indexOf((x.pc - tonique() + 12) % 12) >= 0); });
+      }
+      // Accord joué par le visiteur : tout de suite, ou au prochain temps quand le piano automatique tourne.
+      function jouer(k, id) {
+        if (!pret()) return; ctx.resume();
+        if (auto && playing) { suiv = k; marquer(); dire("« " + nomAccord(k) + " » arrive au prochain temps."); return; }
+        lacher(id); voix = voicing(k);
+        var t = ctx.currentTime + 0.005, v = voix.map(function (n) { return n + octave(); });
+        tenues[id] = v.map(function (n, i) { return note(ui("inst").value, n, t + i * 0.008, null, 0.75); });
+        tenues[id].push(note(ui("inst").value, basse(k), t, null, 0.8)); tenues[id].el = pads[k]; pads[k].classList.add("is-on"); eclaire(v, t, 0.3);
+      }
+      function toucher(i, id) {
+        if (!pret()) return; ctx.resume(); lacher(id);
+        tenues[id] = [note(ui("inst").value, 60 + i + octave(), ctx.currentTime + 0.005, null, 1)]; tenues[id].el = touches[i].el; touches[i].el.classList.add("is-on");
+      }
+      function lacher(id) { var l = tenues[id]; if (!l) return; delete tenues[id]; l.forEach(function (s) { s.stop(ctx.currentTime); }); l.el.classList.remove("is-on"); marquer(); }
+      var selon = function () { var b = state.bpm; return b < 75 ? "film" : b < 95 ? "ballade" : b < 115 ? "funk" : b < 121 ? "disco" : b < 129 ? "house" : b < 146 ? "techno" : "nappe"; };
+      function hasard() { // jamais deux fois le même accord de suite
+        var l = ACCORDS.map(function (x, i) { return i; }).filter(function (i) { return i !== cour; }); return l[Math.floor(Math.random() * l.length)];
+      }
+      /* ---------- Voyage planant ----------
+         Un arc de plusieurs minutes : chaque étape change la lumière du son, les couches, la batterie et la mélodie.
+         Les accords durent, se fondent l'un dans l'autre, et chaque voyage repart dans une tonalité voisine. */
+      var ETAPES = [ // f : fin de l'étape dans le voyage ; cut : lumière ; acc : secondes par accord ; arp, mel : présence ; bat : familles de batterie jouées
+        { nom: "Brume", f: 0.14, cut: 650, acc: 14, arp: 0, mel: 0.15, bat: "", haut: 0 },
+        { nom: "Éveil", f: 0.32, cut: 1300, acc: 12, arp: 0.45, mel: 0.45, bat: "cp", haut: 0 },
+        { nom: "Envol", f: 0.54, cut: 2600, acc: 9, arp: 0.75, mel: 0.8, bat: "cptb", haut: 0.5 },
+        { nom: "Sommet", f: 0.74, cut: 5200, acc: 7, arp: 1, mel: 1, bat: "cptbsx", haut: 1 },
+        { nom: "Apesanteur", f: 0.86, cut: 1500, acc: 14, arp: 0, mel: 0.6, bat: "", haut: 0.7 },
+        { nom: "Retour", f: 1, cut: 800, acc: 12, arp: 0.35, mel: 0.3, bat: "c", haut: 0 }];
+      var V = null, large = null, lum = null;
+      function espace() { // filtre commun, écho long et grande réverbération
+        if (large) return;
+        large = ctx.createGain(); lum = ctx.createBiquadFilter(); lum.type = "lowpass"; lum.frequency.value = 500; lum.Q.value = 0.4; large.connect(lum); lum.connect(sortie);
+        var n = Math.floor(ctx.sampleRate * 6), ir = ctx.createBuffer(2, n, ctx.sampleRate), c = ctx.createConvolver(), g = ctx.createGain();
+        for (var k = 0; k < 2; k++) { var d = ir.getChannelData(k), bas = 0; for (var i = 0; i < n; i++) { bas += ((Math.random() * 2 - 1) - bas) * (0.6 - 0.5 * i / n); d[i] = bas * Math.pow(1 - i / n, 2.5); } }
+        c.buffer = ir; g.gain.value = 0.55; lum.connect(c); c.connect(g); g.connect(sortie);
+        var e = ctx.createGain(); e.gain.value = 0.3; lum.connect(e); e.connect(bus.dly);
+      }
+      /* Une note de nappe : deux sons légèrement désaccordés, à gauche et à droite, qui montent et s'éteignent lentement. */
+      function souffle(m, t, vel, grave) {
+        var f = 440 * Math.pow(2, (m - 69) / 12), g = ctx.createGain(), osc = [], a = grave ? 1.2 : 2.6;
+        g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vel, t + a); g.connect(large);
+        (grave ? [["sine", 0, 0, 1], ["triangle", 3, 0, 0.35]] : [["sawtooth", -8, -0.7, 0.5], ["sawtooth", 7, 0.7, 0.5], ["triangle", 0, 0, 0.7]]).forEach(function (q) {
+          var x = ctx.createOscillator(), y = ctx.createGain(), dest = g; x.type = q[0]; x.frequency.value = f; x.detune.value = q[1] + Math.random() * 3; y.gain.value = q[3];
+          if (q[2] && ctx.createStereoPanner) { var p = ctx.createStereoPanner(); p.pan.value = q[2]; p.connect(g); dest = p; }
+          x.connect(y); y.connect(dest); x.start(t); osc.push(x);
+        });
+        var s = { fini: false };
+        s.stop = function (q) { if (s.fini) return; s.fini = true; q = Math.max(q, t + a); g.gain.setTargetAtTime(0, q, 1.3); osc.forEach(function (x) { x.stop(q + 8); }); };
+        s.coupe = function () { g.gain.cancelScheduledValues(0); g.gain.setTargetAtTime(0, ctx.currentTime, 0.05); osc.forEach(function (x) { try { x.stop(ctx.currentTime + 0.4); } catch (e) {} }); };
+        osc[0].onended = function () { g.disconnect(); sons = sons.filter(function (x) { return x !== s; }); };
+        sons.push(s); return s;
+      }
+      function relacher(t) { if (V) { V.nappe.forEach(function (x) { x.stop(t); }); V.nappe = []; } }
+      function mesures(sec) { return Math.max(2, Math.round(sec / (240 / state.bpm) / 2) * 2); } // nombre pair de mesures le plus proche
+      // Accord suivant : on garde le plus de notes communes, sans revenir sur les trois derniers.
+      function glisseVers() {
+        var l = [], total = 0;
+        ACCORDS.forEach(function (a, i) { if (i === cour || V.passes.indexOf(i) >= 0) return; var c = a[1].filter(function (n) { return ACCORDS[cour][1].indexOf(n) >= 0; }).length, p = c === 4 ? 0.3 : c * c; l.push([i, p]); total += p; });
+        var x = Math.random() * total; for (var i = 0; i < l.length; i++) { x -= l[i][1]; if (x <= 0) return l[i][0]; } return l[0][0];
+      }
+      var PENTA = [0, 2, 4, 7, 9];
+      function degre(d) { return tonique() % 12 + 60 + 12 * Math.floor(d / 5) + PENTA[((d % 5) + 5) % 5]; }
+      // Phrase de deux mesures : peu de notes, des pas voisins, des silences. Elle revient transformée, jamais à l'identique.
+      function motif() {
+        var m = [], d = 3 + Math.floor(Math.random() * 4), p = Math.random() < 0.5 ? 0 : 4;
+        while (p < 26) { m.push([p, d]); p += [3, 4, 6, 6, 8][Math.floor(Math.random() * 5)]; d = Math.max(1, Math.min(10, d + [-2, -1, -1, 1, 1, 2, 3][Math.floor(Math.random() * 7)])); }
+        return m;
+      }
+      function variation(m) {
+        var k = Math.floor(Math.random() * 4);
+        if (k === 0) return m.map(function (x) { return [x[0], x[1] + 1]; });
+        if (k === 1) return m.filter(function (x, i) { return !i || Math.random() > 0.35; });
+        if (k === 2) return m.map(function (x) { return [x[0], Math.max(0, 2 * m[0][1] - x[1])]; }); // en miroir
+        return m.map(function (x, i) { return i === m.length - 1 ? [x[0], x[1] + 2] : x; });
+      }
+      function voyage(t, mesure, pos) {
+        espace(); var s = 60 / state.bpm / 4, tard = Math.max(0, (t - ctx.currentTime) * 1000);
+        if (!V) { V = { debut: mesure, total: Math.max(24, mesures(Number(ui("voyage").value) * 60)), etape: -1, nappe: [], passes: [], motif: motif(), phrase: null, change: mesure, pasArp: 0 }; }
+        var m = mesure - V.debut;
+        if (pos === 0 && m >= V.total) { // nouveau voyage, une quinte plus loin : une seule note de la gamme change
+          V.debut = mesure; m = 0; V.etape = -1; V.total = Math.max(24, mesures(Number(ui("voyage").value) * 60)); V.motif = motif();
+          if (ui("hasard").checked) { ui("ton").value = (tonique() + (Math.random() < 0.5 ? 5 : 7)) % 12; nommer(); V.change = mesure; }
+        }
+        if (pos === 0 && (V.etape < 0 || m % 2 === 0)) {
+          var f = m / V.total, e = 0; while (e < ETAPES.length - 1 && f >= ETAPES[e].f) e++;
+          if (e !== V.etape) { V.etape = e; lum.frequency.cancelScheduledValues(t); lum.frequency.setTargetAtTime(ETAPES[e].cut, t, V.total * 16 * s * 0.05); if (e === 2 || e === 4) V.motif = motif(); }
+        }
+        var E = ETAPES[Math.max(0, V.etape)], nouveau = false;
+        if (pos % 4 === 0 && suiv !== null) { V.passes = V.passes.concat(cour).slice(-3); cour = suiv; suiv = null; nouveau = true; }
+        else if (pos === 0 && mesure >= V.change && V.nappe.length && ui("hasard").checked) { V.passes = V.passes.concat(cour).slice(-3); cour = glisseVers(); nouveau = true; }
+        if (!V.nappe.length) nouveau = true;
+        if (nouveau) {
+          V.change = mesure + mesures(E.acc); relacher(t); voix = voicing(cour);
+          voix.forEach(function (n, i) { V.nappe.push(souffle(n, t + i * 0.12, 0.05)); });
+          if (E.haut) V.nappe.push(souffle(voix[1 + Math.floor(Math.random() * 3)] + 12, t + 0.8, 0.035 * E.haut));
+          V.nappe.push(souffle(basse(cour), t, 0.17, true));
+          V.ordre = [0, 1, 2, 3, 4, 5, 6, 7].sort(function () { return Math.random() - 0.5; }).slice(0, [3, 5, 6, 7][Math.floor(Math.random() * 4)]);
+          eclaire(voix, t, 1.5);
+          setTimeout(function () { marquer(); dire("Voyage : " + E.nom + " · " + nomAccord(cour) + ". Touchez un accord pour changer de direction."); }, tard);
+        }
+        // Arpège : 3, 5, 6 ou 7 notes sur une mesure à 16 pas, donc il se décale sans cesse ; sa force respire sur huit mesures.
+        if (E.arp && pos % 2 === 0) {
+          var vague = 0.5 + 0.5 * Math.sin(2 * Math.PI * (m * 16 + pos) / 128), k = V.ordre[V.pasArp++ % V.ordre.length];
+          if (Math.random() < E.arp * (0.45 + 0.55 * vague)) { var na = voix[k % 4] + 12 * (k > 3 ? 2 : 1); note("vibra", na, t + Math.random() * 0.012, 3 * s, 0.1 + 0.24 * vague * E.arp, large); eclaire([na], t, s); }
+        }
+        // Mélodie : une phrase de deux mesures, puis du silence.
+        var q = (m % 2) * 16 + pos;
+        if (q === 0) { V.phrase = Math.random() < E.mel * 0.75 ? V.motif : null; if (Math.random() < 0.7) V.motif = variation(V.motif); if (V.motif.length < 3 || V.motif.some(function (x) { return x[1] > 13; })) V.motif = motif(); }
+        if (V.phrase) V.phrase.forEach(function (x, i) { if (x[0] !== q) return; var n = degre(x[1]) + octave(), der = i === V.phrase.length - 1; note(ui("inst").value, n, t + Math.random() * 0.02, (der ? 12 : 5) * s, 0.45 + 0.25 * E.mel * Math.random() + (der ? 0.1 : 0), large); eclaire([n], t, 4 * s); });
+      }
+      /* Appelé par le séquenceur à chaque double croche. */
+      function pas(t, mesure, pos) {
+        if (!auto || !sortie) return;
+        if (ui("jeu").value === "voyage") { voyage(t, mesure, pos); return; }
+        var change = false;
+        if (pos % 4 === 0 && suiv !== null) { cour = suiv; suiv = null; depuis = mesure; change = true; }
+        else if (pos === 0 && depuis !== null && ui("hasard").checked && mesure - depuis >= Number(ui("duree").value)) { cour = hasard(); depuis = mesure; change = true; }
+        if (depuis === null) { depuis = mesure; change = true; }
+        if (change || !voix) { voix = voicing(cour); setTimeout(function () { marquer(); dire("Accord en cours : " + nomAccord(cour) + ". Touchez un autre accord : il arrive au prochain temps."); }, Math.max(0, (t - ctx.currentTime) * 1000)); }
+        var cle = ui("jeu").value, J = JEUX[cle === "auto" ? selon() : cle], s = 60 / state.bpm / 4, inst = ui("inst").value, o = octave(), long = J.d > 15;
+        var reste = long ? 16 - pos : J.d, on = function (m) { return m && m[pos] !== "." && m[pos]; };
+        // Variations : des notes manquent, d'autres s'ajoutent, et la quatrième mesure se termine autrement.
+        var fin4 = mesure % 4 === 3 && pos >= 8, saute = pos && !long && Math.random() < (fin4 ? 0.35 : 0.14), bonus = !long && pos % 2 === 0 && !on(J.a) && Math.random() < (fin4 ? 0.3 : 0.07);
+        if (change || (pos === 0 && mesure % 4 === 0)) sens = [[0, 1, 2, 3, 2, 1], [0, 2, 1, 3], [3, 2, 1, 0, 1], [0, 1, 3, 2, 3], [0, 3, 1, 2, 3, 2, 1]][Math.floor(Math.random() * 5)];
+        if (bonus && voix) { var nb = voix[Math.floor(Math.random() * 4)] + 12 + o; note(inst, nb, t, 2 * s, 0.4); eclaire([nb], t, 2 * s); }
+        if ((on(J.a) && !saute) || (change && pos && long)) { // un accord tenu change aussi en cours de mesure
+          if (long) sons.forEach(function (x) { if (x.nappe && x.fin > t) x.court(t); });
+          voix.forEach(function (n, i) { var x = note(inst, n + o, t + i * 0.006, long ? null : reste * s, pos % 8 ? 0.55 : 0.7); if (long) { x.nappe = true; x.fin = t + reste * s; x.court = x.stop; x.minuteur = setTimeout(function () { x.stop(Math.max(ctx.currentTime, x.fin)); }, Math.max(0, (x.fin - ctx.currentTime - 0.15) * 1000)); } });
+          eclaire(voix, t, reste * s);
+        }
+        if (on(J.n) && !saute) { var ordre = sens, i = ordre[(long ? pos : pos / 2) % ordre.length], n = voix[i] + o + (long ? 0 : 12 * (pos >= 8 ? 1 : 0)); note(inst, n, t, (long ? 0.8 : J.d) * s, long ? 0.35 : 0.7); eclaire([n], t, s); }
+        var b = on(J.b); if (b || (change && pos && long)) note(inst, basse(cour) + (b === "o" ? 12 : 0), t, (long ? Math.min(7.5, reste) : J.a && J.d < 3 ? 1.6 : 7) * s, 0.8);
+      }
+      function silence() { sons.slice().forEach(function (s) { s.coupe(); }); sons = []; V = null; Object.keys(tenues).forEach(lacher); if (auto) basculer(); }
+      function basculer() {
+        if (!auto) { if (!pret()) return; ctx.resume(); auto = true; depuis = null; suiv = null; V = null; if (!playing) start(); } else { auto = false; suiv = null; relacher(ctx.currentTime); V = null; dire("Accords magiques : jouez-les dans n'importe quel ordre, ils vont toujours ensemble."); }
+        var b = ui("auto"); b.textContent = auto ? "■ Arrêter le piano automatique" : "♫ Lancer le piano automatique"; b.classList.toggle("is-on", auto); b.setAttribute("aria-pressed", String(auto)); marquer();
+      }
+      // --- Interface
+      function option(sel, v, t) { var o = el("option", null, t); o.value = v; ui(sel).appendChild(o); }
+      Object.keys(INST).forEach(function (k) { option("inst", k, INST[k].nom); });
+      NOMS.forEach(function (n, i) { option("ton", i, n + " majeur / " + NOMS[(i + 9) % 12] + " mineur"); });
+      option("jeu", "voyage", "Voyage planant"); option("jeu", "auto", "Rythmé, selon le tempo"); Object.keys(JEUX).forEach(function (k) { option("jeu", k, JEUX[k].nom); });
+      var LET = ["Q", "Z", "S", "E", "D", "F", "T", "G", "Y", "H", "U", "J", "K"], CODES = ["KeyA", "KeyW", "KeyS", "KeyE", "KeyD", "KeyF", "KeyT", "KeyG", "KeyY", "KeyH", "KeyU", "KeyJ", "KeyK"];
+      function appui(b, debut, id) { // souris, doigt, ou touche Entrée
+        b.addEventListener("pointerdown", function (e) { if (e.button) return; e.preventDefault(); b.focus({ preventScroll: true }); try { b.setPointerCapture(e.pointerId); } catch (x) {} debut("p" + e.pointerId); });
+        ["pointerup", "pointercancel", "lostpointercapture"].forEach(function (n) { b.addEventListener(n, function (e) { lacher("p" + e.pointerId); }); });
+        b.addEventListener("click", function (e) { if (e.detail === 0) { debut(id); setTimeout(function () { lacher(id); }, 400); } });
+      }
+      var blanc = 0;
+      for (var i = 0; i <= 12; i++) (function (i) {
+        var noir = [1, 3, 6, 8, 10].indexOf(i % 12) >= 0, b = el("button", noir ? "no" : "bl", noir ? "" : NOMS[i % 12]); b.type = "button"; b.setAttribute("aria-label", NOMS[i % 12] + (i === 12 ? " aigu" : ""));
+        b.style.left = (noir ? blanc * 12.5 - 4 : blanc * 12.5) + "%"; if (!noir) blanc++;
+        b.title = "Touche " + LET[i]; clav.appendChild(b); touches.push({ el: b, pc: i % 12 }); appui(b, function (id) { toucher(i, id); }, "t" + i);
+      })(i);
+      ACCORDS.forEach(function (a, k) { var b = el("button"); b.type = "button"; b.appendChild(el("b")); b.appendChild(el("span", null, a[3] + " · " + (k + 1))); box.appendChild(b); pads.push(b); appui(b, function (id) { jouer(k, id); }, "a" + k); });
+      function reglages() { var v = ui("jeu").value === "voyage"; ui("champ-duree").hidden = v; ui("champ-voyage").hidden = ui("champ-resp").hidden = !v; }
+      ui("jeu").onchange = function () { if (ctx) relacher(ctx.currentTime); V = null; depuis = null; reglages(); }; reglages();
+      ui("vol").oninput = volume; ui("auto").onclick = basculer;
+      ui("ton").onchange = function () { voix = null; nommer(); }; nommer();
+      function saisie(e) { return !ui("ordi").checked || e.ctrlKey || e.metaKey || e.altKey || /^(SELECT|TEXTAREA)$/.test(e.target.tagName) || (e.target.tagName === "INPUT" && e.target.type === "number"); }
+      document.addEventListener("keydown", function (e) {
+        if (e.repeat || saisie(e)) return; var i = CODES.indexOf(e.code), d = /^(?:Digit|Numpad)([1-8])$/.exec(e.code);
+        if (i >= 0) { e.preventDefault(); toucher(i, e.code); } else if (d) { e.preventDefault(); jouer(d[1] - 1, e.code); }
+      });
+      document.addEventListener("keyup", function (e) { lacher(e.code); });
+      window.addEventListener("blur", function () { Object.keys(tenues).forEach(lacher); });
+      return {
+        pas: pas, silence: silence, couvre: function (t) { 
+          if (!auto) return false;
+          if (V && V.etape >= 0 && ui("resp").checked && ETAPES[V.etape].bat.indexOf(VOICES[t.voice].g) < 0) return true;
+          return ui("place").checked && /^(bass|acid|pluck|stab|bell|blip)$/.test(t.voice);
+        },
+        etat: function () { return { auto: auto, accord: cour, suivant: suiv, voix: voix, sons: sons.length, etape: V && V.etape >= 0 ? ETAPES[V.etape].nom : null, ton: tonique(), total: V && V.total }; }, ACCORDS: ACCORDS
+      };
+    })();
+    root.csbrPiano = piano;
+
     /* ---------- Boucles prêtes ---------- */
     var loopSel = $('[data-act="loops"]'), undoBtn = $('[data-act="undo"]'), undoState = null;
-    loopSel.appendChild(el("option", null, "Boucles prêtes (111)…")).value = "";
+    loopSel.appendChild(el("option", null, "Boucles prêtes (" + LOOPS.reduce(function (a, s) { return a + s.l.length; }, 0) + ")…")).value = "";
     LOOPS.forEach(function (st, i) {
       var og = el("optgroup"); og.label = st.s + " · " + st.r + " BPM";
       st.l.forEach(function (L, j) { var o = el("option", null, L[0] + " · " + L[1] + " BPM"); o.value = i + "-" + j; og.appendChild(o); });
