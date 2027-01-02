@@ -1,6 +1,6 @@
 # CAPTAIN-RythmBox
 
-Compose des rythmes dans le navigateur : tempo, volume, accents, muet et solo, avec import et export MIDI et CSV. Un outil gratuit de [Captain Soluce](https://www.captainsoluce.fr).
+Compose des rythmes dans le navigateur : tempo, volumes séparés (général, rythme, piano), accents, muet et solo, avec import et export MIDI et CSV. Un outil gratuit de [Captain Soluce](https://www.captainsoluce.fr).
 
 Sur le site : https://www.captainsoluce.fr/captain-rythmbox
 
