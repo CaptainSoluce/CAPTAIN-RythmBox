@@ -187,6 +187,7 @@ html,body{margin:0;padding:0;background:transparent}
       <label class="csbr-field" data-pia="champ-longueur" hidden="" data-aide="Nombre de mesures du couplet, puis du refrain. Selon le tempo : environ 30 secondes de couplet et 20 secondes de refrain. Un changement s'applique à la partie suivante.">Mesures <select data-pia="longueur"><option value="auto" selected="">Selon le tempo</option><option value="4-4">4 + 4</option><option value="8-4">8 + 4</option><option value="8-8">8 + 8</option><option value="16-8">16 + 8</option><option value="16-16">16 + 16</option><option value="32-16">32 + 16</option></select></label>
       <label class="csbr-field" data-pia="champ-voyage" data-aide="Durée d'un voyage en six étapes : brume, éveil, envol, sommet, apesanteur, retour. Le suivant repart dans une tonalité voisine.">Un voyage dure <select data-pia="voyage"><option value="2">2 minutes</option><option value="4" selected="">4 minutes</option><option value="8">8 minutes</option><option value="15">15 minutes</option></select></label>
       <label class="csbr-field" data-pia="champ-resp" data-aide="Décoché : la batterie joue tout le temps. Coché : elle s'allège dans les moments calmes (début du voyage, apesanteur, couplet, pont), puis revient."><input type="checkbox" data-pia="resp"/> Faire respirer la batterie</label>
+      <label class="csbr-field" data-pia="champ-varie" hidden="" data-aide="Coché : la batterie est plus légère dans le couplet, plus fournie dans le refrain, calme dans le pont, et fait une relance juste avant chaque refrain. Vos cases ne sont pas modifiées."><input type="checkbox" data-pia="varie" checked=""/> Varier la batterie</label>
       <label class="csbr-field" data-pia="champ-duree" data-aide="Temps pendant lequel un accord dure avant le suivant.">Change d'accord toutes les <select data-pia="duree"><option value="1">mesures</option><option value="2" selected="">2 mesures</option><option value="4">4 mesures</option></select></label>
       <label class="csbr-field" data-aide="Coché : le piano change d'accord seul. Décoché : il garde le vôtre jusqu'à ce que vous en touchiez un autre."><input type="checkbox" data-pia="hasard" checked=""/> Enchaîner les accords tout seul</label>
       <label class="csbr-field" data-aide="Coché : retire les basses et synthés du rythme pendant le piano automatique, pour éviter les fausses notes. Décoché : tout joue."><input type="checkbox" data-pia="place" checked=""/> Couper les synthés de la boucle</label>
@@ -1012,11 +1013,12 @@ html,body{margin:0;padding:0;background:transparent}
         var guard = 0;
         while (t.next < ahead && guard++ < 64) {
           if (t.pos >= t.p.len) t.pos = 0;
-          var d = stepDur(t), pos = t.pos, st = t.steps[pos];
+          var d = stepDur(t), pos = t.pos, fr = piano.frappe(t, t.steps[pos], (t.next - t0) * state.bpm / 15), st = fr[0];
           var when = t.next + (pos % 2 ? d * (t.p.swing / 100) * 0.5 : 0);
           if (st && !t.mute && !piano.couvre(t) && (!solo || t.solo) && Math.random() * 100 < t.p.val) {
-            var vel = st === 2 ? 0.75 * (1 + t.p.acc / 100 * 0.7) : 0.75, rep = t.p.fx3 + 1;
+            var vel = fr[1] * (st === 2 ? 0.75 * (1 + t.p.acc / 100 * 0.7) : 0.75), rep = t.p.fx3 + 1;
             for (var k = 0; k < rep; k++) trigger(t, when + k * d / rep, vel * (1 - k * 0.15));
+            piano.double(t, when, vel);
           }
           vis.push([when, t, pos]);
           t.pos = (pos + 1) % t.p.len;
@@ -1490,7 +1492,7 @@ html,body{margin:0;padding:0;background:transparent}
       function composer(mesure) {
         var tire = function (l) { return l[Math.floor(Math.random() * l.length)]; }, air;
         do { air = motif(true); } while (air.length < 6);
-        var f = { i: 0, dep: mesure, n: taille("c"), s: { c: tire(SUITES.c), r: tire(SUITES.r), p: tire(SUITES.p) }, r: air, c: motif(), p: motif() };
+        var f = { i: 0, tir: Math.floor(Math.random() * 3), coup: [6, 7, 10, 11, 14][Math.floor(Math.random() * 5)], dep: mesure, n: taille("c"), s: { c: tire(SUITES.c), r: tire(SUITES.r), p: tire(SUITES.p) }, r: air, c: motif(), p: motif() };
         if (f.s.c.join() === f.s.r.join()) f.s.c = SUITES.c[0];
         f.r2 = air.map(function (x, i) { return i < air.length - 2 ? x : [x[0], x[1] + 2]; }); return f; // même air, fin plus haute
       }
@@ -1515,6 +1517,53 @@ html,body{margin:0;padding:0;background:transparent}
         var b = ui("plan"); b.hidden = !chanson(); if (b.hidden) return;
         b.textContent = "";
         PLAN.forEach(function (x, i) { var ici = auto && F && F.i === i, e = el("span", ici ? "is-on" : "", PARTIES[x].nom + " " + (ici ? (m == null ? "" : m + 1 + " / ") + F.n : taille(x))); b.appendChild(e); });
+      }
+      /* ---------- Batterie du couplet / refrain ----------
+         Les cases du visiteur restent telles quelles : la variation se fait au moment de jouer, à partir de son motif.
+         Couplet allégé, refrain fourni, pont calme, relance dans la dernière mesure avant un refrain. */
+      var RELANCES = [ // s caisse claire, h tom aigu, b tom grave ; de : pas où elle commence
+        { de: 8, m: "........s.s.ssss" }, { de: 8, m: "........hhs.hhbb" }, { de: 12, m: "............ssbb" }], appoint = {};
+      var varie = function () { return F && F.d && ui("varie").checked; };
+      function renfort(voix, regl) { // son ajouté par la variation, sans voie visible
+        if (!appoint[voix]) { appoint[voix] = makeTrack(voix, "................", regl); buildNodes(appoint[voix]); } return appoint[voix];
+      }
+      function sonores() { var so = tracks.some(function (x) { return x.solo; }); return tracks.filter(function (x) { return !x.mute && !x.sort && (!so || x.solo) && !couvre(x); }); }
+      function situer(S) { // une fois par mesure
+        var l = sonores(), g = function (k) { return l.filter(function (x) { return VOICES[x.voice].g === k; }); };
+        F.d = { x: S.x, m: S.m, n: S.n, riche: l.length > 3, claire: g("s")[0] || null, rythme: g("b").length > 0 && l.length > 1, doux: state.bpm < 80 || ui("jeu").value === "voyage",
+          rel: S.m === S.n - 1 && PLAN[F.i + 1] === "r" ? RELANCES[(F.tir + F.i) % 3] : null };
+      }
+      function frappe(t, st, p) { // case à jouer et force, p : place dans la mesure, en doubles croches
+        if (!varie()) return [st, 1];
+        var d = F.d, g = VOICES[t.voice].g, grosse = /^kick/.test(t.voice), simple = t.p.rate === 1 && t.p.len === STEPS, q = Math.round(p);
+        if (d.rel && d.rythme && q >= d.rel.de && (q >= 12 || g === "s" || g === "p" || g === "t") && g !== "x") return [0, 1];
+        if (d.x === "c") {
+          if (d.riche && "ptx".indexOf(g) >= 0 && d.m < d.n / 2) return [0, 1]; // ces sons n'entrent qu'à mi-couplet
+          return [st, g === "b" ? 0.95 : 0.8];
+        }
+        if (d.x === "p") {
+          if (grosse) return [q === 0 ? st : 0, 0.8];
+          if (d.riche && ((g === "s" && d.m < d.n / 2) || "ptx".indexOf(g) >= 0)) return [0, 1];
+          return [g === "c" && q % 2 ? 0 : st, g === "b" ? 0.8 : 0.6];
+        }
+        if (!st && simple && t.voice === "hatc" && q % 2 === 0) return [1, 0.65]; // charleston à la croche
+        if (!st && simple && grosse && d.m % 2 && q === F.coup && !t.steps[q - 1] && !t.steps[(q + 1) % STEPS]) return [1, 0.75]; // un coup de plus, une mesure sur deux
+        return [st, 1.05];
+      }
+      function double(t, quand, vel) { // refrain : un tambourin suit la caisse claire
+        if (varie() && F.d.x === "r" && F.d.claire === t && !tracks.some(function (x) { return x.voice === "tamb"; })) trigger(renfort("tamb", { vol: 45, pan: 25, rev: 15 }), quand, vel * 0.7);
+      }
+      function relance(t, pos) {
+        if (!varie() || !F.d.rythme) return; var d = F.d, f = d.doux ? 0.6 : 1;
+        if (d.x === "r" && d.m === 0 && pos === 0) trigger(renfort("crash", { vol: 50, rev: 25 }), t, 0.7 * f);
+        var c = d.rel && d.rel.m[pos]; if (!c || c === ".") return;
+        var v = (0.4 + 0.4 * (pos - d.rel.de) / (15 - d.rel.de)) * f; // elle monte
+        trigger(c === "s" && d.claire ? d.claire : renfort(c === "b" ? "tomb" : "tomh", { vol: 70, pan: c === "b" ? 20 : -20, rev: 15 }), t, v);
+      }
+      function couvre(t) {
+        if (!auto) return false;
+        if (ui("resp").checked && (F ? PARTIES[PLAN[F.i]].bat : V && V.etape >= 0 ? ETAPES[V.etape].bat : "bscptx").indexOf(VOICES[t.voice].g) < 0) return true;
+        return ui("place").checked && /^(bass|acid|pluck|stab|bell|blip)$/.test(t.voice);
       }
       function libere() { if (ctx) { relacher(ctx.currentTime); sons.forEach(function (x) { if (x.nappe) x.court(ctx.currentTime); }); } V = null; F = null; M = null; depuis = null; plan(); }
       var M = null; // mélodie des jeux rythmés
@@ -1578,16 +1627,17 @@ html,body{margin:0;padding:0;background:transparent}
         if (V.phrase && aM) chanter(V.phrase, q, t, s, 1.5 * (0.45 + 0.25 * mel * Math.random()), true);
         if (S && pos === 0) avance(S, t);
       }
-      function avance(S, t) { var m = S.m; setTimeout(function () { plan(m); }, Math.max(0, (t - ctx.currentTime) * 1000)); }
+      function avance(S, t) { var m = S.m; situer(S); setTimeout(function () { plan(m); }, Math.max(0, (t - ctx.currentTime) * 1000)); }
       /* Appelé par le séquenceur à chaque double croche. */
       function pas(t, mesure, pos) {
         if (!auto || !sortie) return;
         var v = ui("jeu").value === "voyage";
         if (v !== grande) { grande = v; longue.gain.setTargetAtTime(v ? 1 : 0, t, 0.5); }
         if (pos === 0) evoluer(mesure);
-        if (ui("jeu").value === "voyage") { voyage(t, mesure, pos); return; }
+        if (ui("jeu").value === "voyage") { voyage(t, mesure, pos); relance(t, pos); return; }
         var change = false, S = chanson() ? partieEnCours(mesure, pos) : null, aN = joue("n"), aM = joue("m"), prevu = S && pos === 0 && ui("hasard").checked ? accordDe(S, Number(ui("duree").value)) : null;
         if (S && pos === 0) avance(S, t);
+        relance(t, pos);
         if (pos % 4 === 0 && suiv !== null) { cour = suiv; suiv = null; depuis = mesure; change = true; }
         else if (prevu !== null) { change = prevu !== cour || S.debut; cour = prevu; depuis = mesure; }
         else if (!S && pos === 0 && depuis !== null && ui("hasard").checked && mesure - depuis >= Number(ui("duree").value)) { cour = hasard(); depuis = mesure; change = true; }
@@ -1638,7 +1688,7 @@ html,body{margin:0;padding:0;background:transparent}
         b.title = "Touche " + LET[i]; clav.appendChild(b); touches.push({ el: b, pc: i % 12 }); appui(b, function (id) { toucher(i, id); }, "t" + i);
       })(i);
       ACCORDS.forEach(function (a, k) { var b = el("button"); b.type = "button"; b.appendChild(el("b")); b.appendChild(el("span", null, a[3] + " · " + (k + 1))); box.appendChild(b); pads.push(b); appui(b, function (id) { jouer(k, id); }, "a" + k); });
-      function reglages() { var v = ui("jeu").value === "voyage"; var f = chanson(); ui("champ-duree").hidden = v; ui("champ-voyage").hidden = !v || f; ui("champ-resp").hidden = !v && !f; ui("champ-longueur").hidden = !f; }
+      function reglages() { var v = ui("jeu").value === "voyage"; var f = chanson(); ui("champ-duree").hidden = v; ui("champ-voyage").hidden = !v || f; ui("champ-resp").hidden = !v && !f; ui("champ-longueur").hidden = ui("champ-varie").hidden = !f; }
       ui("jeu").onchange = ui("forme").onchange = function () { libere(); reglages(); }; reglages();
       ui("longueur").onchange = function () { plan(); };
       ui("parties").onchange = function () { // la partie retirée s'éteint, l'autre continue
@@ -1654,11 +1704,7 @@ html,body{margin:0;padding:0;background:transparent}
       document.addEventListener("keyup", function (e) { lacher(e.code); });
       window.addEventListener("blur", function () { Object.keys(tenues).forEach(lacher); });
       return {
-        pas: pas, silence: silence, glisser: glisser, plan: function () { if (!auto) plan(); }, relire: relire, couvre: function (t) { 
-          if (!auto) return false;
-          if (ui("resp").checked && (F ? PARTIES[PLAN[F.i]].bat : V && V.etape >= 0 ? ETAPES[V.etape].bat : "bscptx").indexOf(VOICES[t.voice].g) < 0) return true;
-          return ui("place").checked && /^(bass|acid|pluck|stab|bell|blip)$/.test(t.voice);
-        },
+        pas: pas, silence: silence, glisser: glisser, plan: function () { if (!auto) plan(); }, relire: relire, couvre: couvre, frappe: frappe, double: double,
         etat: function () { return { auto: auto, accord: cour, suivant: suiv, voix: voix, sons: sons.length, forme: F && { i: F.i, n: F.n, dep: F.dep, s: F.s }, etape: V && V.etape >= 0 ? ETAPES[V.etape].nom : null, ton: tonique(), total: V && V.total }; }, ACCORDS: ACCORDS
       };
     })();
