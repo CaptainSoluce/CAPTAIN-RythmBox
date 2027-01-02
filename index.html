@@ -106,6 +106,10 @@ html,body{margin:0;padding:0;background:transparent}
 .csbr-acc button.is-on{background:var(--acc);border-color:var(--acc);color:#111}
 .csbr-acc button.is-on span{color:#2b1500}
 .csbr-acc button.is-next{border:2px dashed var(--acc)}
+.csbr-forme{display:flex;flex-wrap:wrap;gap:4px;margin-top:10px}
+.csbr-forme[hidden]{display:none}
+.csbr-forme span{padding:3px 8px;border:1px solid var(--line);border-radius:6px;color:var(--mut);font-size:12px}
+.csbr-forme .is-on{border-color:var(--acc);color:var(--txt)}
 .csbr-pia-txt{color:var(--mut);font-size:12px;margin-top:10px;min-height:16px}
 .csbr-syn{border-top:1px solid var(--line);margin-top:10px;padding-top:10px}
 .csbr-syn summary{cursor:pointer;font-weight:700;font-size:14px;margin-bottom:8px}
@@ -178,8 +182,11 @@ html,body{margin:0;padding:0;background:transparent}
     <div class="csbr-pia-l">
       <button type="button" class="csbr-btn" data-pia="auto" aria-pressed="false" data-aide="Le système joue du piano tout seul, calé sur le rythme. Il lance aussi la lecture si elle est arrêtée.">♫ Lancer le piano automatique</button>
       <label class="csbr-field" data-aide="Façon de jouer du piano automatique. « Voyage planant » évolue lentement pendant plusieurs minutes. Les autres jeux suivent un style.">Jeu <select data-pia="jeu"></select></label>
+      <label class="csbr-field" data-aide="Ce que joue le piano automatique : la nappe (accords et basse), la mélodie (notes et arpèges) ou les deux. Le clavier et les accords magiques restent jouables à la main.">Parties <select data-pia="parties"><option value="nm" selected="">Nappe et mélodie</option><option value="n">Nappe seule</option><option value="m">Mélodie seule</option></select></label>
+      <label class="csbr-field" data-aide="Libre : le piano évolue sans plan. Couplet / refrain : il construit une chanson. Le refrain revient avec les mêmes accords et le même air, plus fort que le couplet.">Forme <select data-pia="forme"><option value="libre" selected="">Libre</option><option value="chanson">Couplet / refrain</option></select></label>
+      <label class="csbr-field" data-pia="champ-longueur" hidden="" data-aide="Nombre de mesures du couplet, puis du refrain. Selon le tempo : environ 30 secondes de couplet et 20 secondes de refrain. Un changement s'applique à la partie suivante.">Mesures <select data-pia="longueur"><option value="auto" selected="">Selon le tempo</option><option value="4-4">4 + 4</option><option value="8-4">8 + 4</option><option value="8-8">8 + 8</option><option value="16-8">16 + 8</option><option value="16-16">16 + 16</option><option value="32-16">32 + 16</option></select></label>
       <label class="csbr-field" data-pia="champ-voyage" data-aide="Durée d'un voyage en six étapes : brume, éveil, envol, sommet, apesanteur, retour. Le suivant repart dans une tonalité voisine.">Un voyage dure <select data-pia="voyage"><option value="2">2 minutes</option><option value="4" selected="">4 minutes</option><option value="8">8 minutes</option><option value="15">15 minutes</option></select></label>
-      <label class="csbr-field" data-pia="champ-resp" data-aide="Décoché : la batterie joue tout le temps. Coché : elle se tait au début et dans l'apesanteur, puis revient peu à peu."><input type="checkbox" data-pia="resp"/> Faire respirer la batterie</label>
+      <label class="csbr-field" data-pia="champ-resp" data-aide="Décoché : la batterie joue tout le temps. Coché : elle s'allège dans les moments calmes (début du voyage, apesanteur, couplet, pont), puis revient."><input type="checkbox" data-pia="resp"/> Faire respirer la batterie</label>
       <label class="csbr-field" data-pia="champ-duree" data-aide="Temps pendant lequel un accord dure avant le suivant.">Change d'accord toutes les <select data-pia="duree"><option value="1">mesures</option><option value="2" selected="">2 mesures</option><option value="4">4 mesures</option></select></label>
       <label class="csbr-field" data-aide="Coché : le piano change d'accord seul. Décoché : il garde le vôtre jusqu'à ce que vous en touchiez un autre."><input type="checkbox" data-pia="hasard" checked=""/> Enchaîner les accords tout seul</label>
       <label class="csbr-field" data-aide="Coché : retire les basses et synthés du rythme pendant le piano automatique, pour éviter les fausses notes. Décoché : tout joue."><input type="checkbox" data-pia="place" checked=""/> Couper les synthés de la boucle</label>
@@ -192,6 +199,7 @@ html,body{margin:0;padding:0;background:transparent}
       <div class="csbr-clav" role="group" aria-label="Clavier d'une octave"></div>
       <div class="csbr-acc" role="group" aria-label="Accords magiques"></div>
     </div>
+    <div class="csbr-forme" data-pia="plan" hidden="" aria-label="Déroulé de la chanson"></div>
     <div class="csbr-pia-txt" data-pia="txt" aria-live="polite">Accords magiques : jouez-les dans n'importe quel ordre, ils vont toujours ensemble.</div>
     <details class="csbr-syn" open="">
       <summary>Effets de la nappe et de la mélodie</summary>
@@ -1171,6 +1179,7 @@ html,body{margin:0;padding:0;background:transparent}
       ["master", "rythme", "piano"].forEach(function (k) {
         root.querySelectorAll('[data-g="' + k + '"]').forEach(function (c) { c.value = state[k]; });
       });
+      if (piano) piano.plan(); // les longueurs conseillées suivent le tempo
       if (ctx) {
         var t = ctx.currentTime;
         masterGain.gain.setTargetAtTime(state.master / 100, t, 0.02);
@@ -1459,12 +1468,65 @@ html,body{margin:0;padding:0;background:transparent}
         ACCORDS.forEach(function (a, i) { if (i === cour || V.passes.indexOf(i) >= 0) return; var c = a[1].filter(function (n) { return ACCORDS[cour][1].indexOf(n) >= 0; }).length, p = c === 4 ? 0.3 : c * c; l.push([i, p]); total += p; });
         var x = Math.random() * total; for (var i = 0; i < l.length; i++) { x -= l[i][1]; if (x <= 0) return l[i][0]; } return l[0][0];
       }
+      /* ---------- Couplet / refrain ----------
+         Couplet, refrain, couplet, refrain, pont, refrain, puis une nouvelle chanson. Chaque partie a sa suite de quatre accords ;
+         le refrain garde la même suite et le même air d'un bout à l'autre, c'est ce qui le fait reconnaître. */
+      var PLAN = ["c", "r", "c", "r", "p", "r"], F = null;
+      var PARTIES = { // v : force ; et : étape du voyage dont on prend la lumière ; bat : batterie gardée si elle « respire »
+        c: { nom: "Couplet", v: 0.8, et: 1, bat: "bsc" }, r: { nom: "Refrain", v: 1.15, et: 3, bat: "bscptx" }, p: { nom: "Pont", v: 0.7, et: 4, bat: "c" } };
+      var SUITES = { // numéros des accords magiques
+        c: [[1, 2, 0, 3], [0, 1, 2, 3], [0, 5, 2, 3], [1, 4, 0, 3], [1, 5, 2, 6]],
+        r: [[0, 3, 1, 2], [2, 0, 3, 1], [2, 3, 5, 1], [2, 3, 1, 0]],
+        p: [[4, 5, 2, 3], [2, 5, 4, 6], [4, 1, 2, 6]] };
+      var chanson = function () { return ui("forme").value === "chanson"; };
+      var joue = function (c) { return ui("parties").value.indexOf(c) >= 0; };
+      function proche(sec) { // 4, 8, 16 ou 32 mesures, au plus près de la durée voulue
+        return [4, 8, 16, 32].reduce(function (a, b) { var e = function (n) { return Math.abs(Math.log(n * 240 / state.bpm / sec)); }; return e(b) < e(a) ? b : a; });
+      }
+      function taille(x) {
+        var l = ui("longueur").value === "auto" ? [proche(30), proche(20)] : ui("longueur").value.split("-").map(Number);
+        return x === "c" ? l[0] : x === "r" ? l[1] : Math.min(8, l[1]);
+      }
+      function composer(mesure) {
+        var tire = function (l) { return l[Math.floor(Math.random() * l.length)]; }, air;
+        do { air = motif(true); } while (air.length < 6);
+        var f = { i: 0, dep: mesure, n: taille("c"), s: { c: tire(SUITES.c), r: tire(SUITES.r), p: tire(SUITES.p) }, r: air, c: motif(), p: motif() };
+        if (f.s.c.join() === f.s.r.join()) f.s.c = SUITES.c[0];
+        f.r2 = air.map(function (x, i) { return i < air.length - 2 ? x : [x[0], x[1] + 2]; }); return f; // même air, fin plus haute
+      }
+      /* Où en est-on ? Rend la partie en cours : x type, m mesure dans la partie, n longueur, debut vrai à son premier temps. */
+      function partieEnCours(mesure, pos) {
+        var debut = false;
+        if (!F) { F = composer(mesure); debut = pos === 0; }
+        else if (pos === 0 && mesure >= F.dep + F.n) {
+          if (F.i === PLAN.length - 1) F = composer(mesure); else { F.i++; F.dep = mesure; F.n = taille(PLAN[F.i]); }
+          debut = true;
+        }
+        var x = PLAN[F.i]; return { x: x, m: mesure - F.dep, n: F.n, debut: debut, P: PARTIES[x] };
+      }
+      function accordDe(S, duree) { var d = Math.max(1, Math.min(duree, S.n / 4)); return S.m % d ? null : F.s[S.x][(S.m / d) % 4]; }
+      function airDe(S) { // phrase des deux mesures qui commencent
+        var k = S.m >> 1;
+        if (S.x === "r") return k % 4 === 2 || (S.n === 4 && k === 1) ? F.r2 : F.r;
+        if (S.x === "p") return k % 2 ? null : F.p;
+        return k % 2 === 0 ? F.c : Math.random() < 0.35 ? variation(F.c) : null;
+      }
+      function plan(m) { // bandeau : déroulé et avancement
+        var b = ui("plan"); b.hidden = !chanson(); if (b.hidden) return;
+        b.textContent = "";
+        PLAN.forEach(function (x, i) { var ici = auto && F && F.i === i, e = el("span", ici ? "is-on" : "", PARTIES[x].nom + " " + (ici ? (m == null ? "" : m + 1 + " / ") + F.n : taille(x))); b.appendChild(e); });
+      }
+      function libere() { if (ctx) { relacher(ctx.currentTime); sons.forEach(function (x) { if (x.nappe) x.court(ctx.currentTime); }); } V = null; F = null; M = null; depuis = null; plan(); }
+      var M = null; // mélodie des jeux rythmés
+      function chanter(ph, q, t, s, v, voy) { // notes de la phrase qui tombent sur ce pas
+        ph.forEach(function (x, i) { if (x[0] !== q) return; var n = degre(x[1]) + octave(), der = i === ph.length - 1; note(ui("inst").value, n, t + Math.random() * (voy ? 0.02 : 0.006), (der ? (voy ? 12 : 6) : (voy ? 5 : 3)) * s, v * (der ? 1.15 : 1), "m", voy); eclaire([n], t, 4 * s); });
+      }
       var PENTA = [0, 2, 4, 7, 9];
       function degre(d) { return tonique() % 12 + 60 + 12 * Math.floor(d / 5) + PENTA[((d % 5) + 5) % 5]; }
       // Phrase de deux mesures : peu de notes, des pas voisins, des silences. Elle revient transformée, jamais à l'identique.
-      function motif() {
-        var m = [], d = 3 + Math.floor(Math.random() * 4), p = Math.random() < 0.5 ? 0 : 4;
-        while (p < 26) { m.push([p, d]); p += [3, 4, 6, 6, 8][Math.floor(Math.random() * 5)]; d = Math.max(1, Math.min(10, d + [-2, -1, -1, 1, 1, 2, 3][Math.floor(Math.random() * 7)])); }
+      function motif(serre) { // serré : plus de notes, pour l'air du refrain
+        var m = [], d = 3 + Math.floor(Math.random() * 4) + (serre ? 2 : 0), p = serre || Math.random() < 0.5 ? 0 : 4;
+        while (p < 26) { m.push([p, d]); p += (serre ? [2, 2, 3, 4, 4] : [3, 4, 6, 6, 8])[Math.floor(Math.random() * 5)]; d = Math.max(1, Math.min(10, d + [-2, -1, -1, 1, 1, 2, 3][Math.floor(Math.random() * 7)])); }
         return m;
       }
       function variation(m) {
@@ -1474,41 +1536,49 @@ html,body{margin:0;padding:0;background:transparent}
         if (k === 2) return m.map(function (x) { return [x[0], Math.max(0, 2 * m[0][1] - x[1])]; }); // en miroir
         return m.map(function (x, i) { return i === m.length - 1 ? [x[0], x[1] + 2] : x; });
       }
+      function lumiere(t, k) { ["n", "m"].forEach(function (c) { var f = parts[c].lum.frequency; f.cancelScheduledValues(t); f.setTargetAtTime(ETAPES[V.etape].cut, t, k); }); }
       function voyage(t, mesure, pos) {
         var s = 60 / state.bpm / 4, tard = Math.max(0, (t - ctx.currentTime) * 1000);
         if (!V) { V = { debut: mesure, total: Math.max(24, mesures(Number(ui("voyage").value) * 60)), etape: -1, nappe: [], passes: [], motif: motif(), phrase: null, change: mesure, pasArp: 0 }; }
-        var m = mesure - V.debut;
-        if (pos === 0 && m >= V.total) { // nouveau voyage, une quinte plus loin : une seule note de la gamme change
+        var S = chanson() ? partieEnCours(mesure, pos) : null, m = S ? S.m : mesure - V.debut, aN = joue("n"), aM = joue("m");
+        if (S) { if (S.debut || V.etape < 0) { V.etape = S.P.et; V.total = 4 * S.n; lumiere(t, 16 * s); } }
+        else if (pos === 0 && m >= V.total) { // nouveau voyage, une quinte plus loin : une seule note de la gamme change
           V.debut = mesure; m = 0; V.etape = -1; V.total = Math.max(24, mesures(Number(ui("voyage").value) * 60)); V.motif = motif();
           if (ui("hasard").checked) { ui("ton").value = (tonique() + (Math.random() < 0.5 ? 5 : 7)) % 12; nommer(); V.change = mesure; }
         }
-        if (pos === 0 && (V.etape < 0 || m % 2 === 0)) {
+        if (!S && pos === 0 && (V.etape < 0 || m % 2 === 0)) {
           var f = m / V.total, e = 0; while (e < ETAPES.length - 1 && f >= ETAPES[e].f) e++;
-          if (e !== V.etape) { V.etape = e; ["n", "m"].forEach(function (c) { var f = parts[c].lum.frequency; f.cancelScheduledValues(t); f.setTargetAtTime(ETAPES[e].cut, t, V.total * 16 * s * 0.05); }); if (e === 2 || e === 4) V.motif = motif(); }
+          if (e !== V.etape) { V.etape = e; lumiere(t, V.total * 16 * s * 0.05); if (e === 2 || e === 4) V.motif = motif(); }
         }
-        var E = ETAPES[Math.max(0, V.etape)], nouveau = false;
+        var E = ETAPES[Math.max(0, V.etape)], nouveau = false, prevu = S && pos === 0 && ui("hasard").checked ? accordDe(S, mesures(E.acc)) : null;
         if (pos % 4 === 0 && suiv !== null) { V.passes = V.passes.concat(cour).slice(-3); cour = suiv; suiv = null; nouveau = true; }
-        else if (pos === 0 && mesure >= V.change && V.nappe.length && ui("hasard").checked) { V.passes = V.passes.concat(cour).slice(-3); cour = glisseVers(); nouveau = true; }
-        if (!V.nappe.length) nouveau = true;
+        else if (S) { if (prevu !== null) { cour = prevu; nouveau = true; } else if (pos === 0 && S.debut) nouveau = true; }
+        else if (pos === 0 && mesure >= V.change && V.pose && ui("hasard").checked) { V.passes = V.passes.concat(cour).slice(-3); cour = glisseVers(); nouveau = true; }
+        if (!V.pose || (aN && !V.nappe.length)) nouveau = true;
         if (nouveau) {
-          V.change = mesure + mesures(E.acc); relacher(t); voix = voicing(cour);
-          voix.forEach(function (n, i) { V.nappe.push(souffle(n, t + i * 0.12, 0.05)); });
-          if (E.haut) V.nappe.push(souffle(voix[1 + Math.floor(Math.random() * 3)] + 12, t + 0.8, 0.035 * E.haut));
-          V.nappe.push(souffle(basse(cour), t, 0.17, true));
+          V.pose = true; V.change = mesure + mesures(E.acc); relacher(t); voix = voicing(cour);
+          if (aN) voix.forEach(function (n, i) { V.nappe.push(souffle(n, t + i * 0.12, 0.05)); });
+          if (aN && E.haut) V.nappe.push(souffle(voix[1 + Math.floor(Math.random() * 3)] + 12, t + 0.8, 0.035 * E.haut));
+          if (aN) V.nappe.push(souffle(basse(cour), t, 0.17, true));
           V.ordre = [0, 1, 2, 3, 4, 5, 6, 7].sort(function () { return Math.random() - 0.5; }).slice(0, [3, 5, 6, 7][Math.floor(Math.random() * 4)]);
           eclaire(voix, t, 1.5);
-          setTimeout(function () { marquer(); dire("Voyage : " + E.nom + " · " + nomAccord(cour) + ". Touchez un accord pour changer de direction."); }, tard);
+          setTimeout(function () { marquer(); dire((S ? S.P.nom : "Voyage : " + E.nom) + " · " + nomAccord(cour) + ". Touchez un accord pour changer de direction."); }, tard);
         }
         // Arpège : 3, 5, 6 ou 7 notes sur une mesure à 16 pas, donc il se décale sans cesse ; sa force respire sur huit mesures.
-        if (E.arp && pos % 2 === 0) {
+        // Mélodie seule : elle ne s'arrête jamais longtemps, même dans la brume.
+        var arp = aM ? Math.max(E.arp, aN ? 0 : 0.5) : 0, mel = aM ? Math.max(E.mel, aN ? 0 : 0.8) : 0;
+        if (arp && pos % 2 === 0) {
           var vague = 0.5 + 0.5 * Math.sin(2 * Math.PI * (m * 16 + pos) / 128), k = V.ordre[V.pasArp++ % V.ordre.length];
-          if (Math.random() < E.arp * (0.45 + 0.55 * vague)) { var na = voix[k % 4] + 12 * (k > 3 ? 2 : 1); note("vibra", na, t + Math.random() * 0.012, 3 * s, 1.5 * (0.1 + 0.24 * vague * E.arp), "m", true); eclaire([na], t, s); }
+          if (Math.random() < arp * (0.45 + 0.55 * vague)) { var na = voix[k % 4] + 12 * (k > 3 ? 2 : 1); note("vibra", na, t + Math.random() * 0.012, 3 * s, 1.5 * (0.1 + 0.24 * vague * arp), "m", true); eclaire([na], t, s); }
         }
         // Mélodie : une phrase de deux mesures, puis du silence.
         var q = (m % 2) * 16 + pos;
-        if (q === 0) { V.phrase = Math.random() < E.mel * 0.75 ? V.motif : null; if (Math.random() < 0.7) V.motif = variation(V.motif); if (V.motif.length < 3 || V.motif.some(function (x) { return x[1] > 13; })) V.motif = motif(); }
-        if (V.phrase) V.phrase.forEach(function (x, i) { if (x[0] !== q) return; var n = degre(x[1]) + octave(), der = i === V.phrase.length - 1; note(ui("inst").value, n, t + Math.random() * 0.02, (der ? 12 : 5) * s, 1.5 * (0.45 + 0.25 * E.mel * Math.random() + (der ? 0.1 : 0)), "m", true); eclaire([n], t, 4 * s); });
+        if (q === 0 && S) V.phrase = airDe(S);
+        else if (q === 0) { V.phrase = Math.random() < mel * 0.75 ? V.motif : null; if (Math.random() < 0.7) V.motif = variation(V.motif); if (V.motif.length < 3 || V.motif.some(function (x) { return x[1] > 13; })) V.motif = motif(); }
+        if (V.phrase && aM) chanter(V.phrase, q, t, s, 1.5 * (0.45 + 0.25 * mel * Math.random()), true);
+        if (S && pos === 0) avance(S, t);
       }
+      function avance(S, t) { var m = S.m; setTimeout(function () { plan(m); }, Math.max(0, (t - ctx.currentTime) * 1000)); }
       /* Appelé par le séquenceur à chaque double croche. */
       function pas(t, mesure, pos) {
         if (!auto || !sortie) return;
@@ -1516,29 +1586,39 @@ html,body{margin:0;padding:0;background:transparent}
         if (v !== grande) { grande = v; longue.gain.setTargetAtTime(v ? 1 : 0, t, 0.5); }
         if (pos === 0) evoluer(mesure);
         if (ui("jeu").value === "voyage") { voyage(t, mesure, pos); return; }
-        var change = false;
+        var change = false, S = chanson() ? partieEnCours(mesure, pos) : null, aN = joue("n"), aM = joue("m"), prevu = S && pos === 0 && ui("hasard").checked ? accordDe(S, Number(ui("duree").value)) : null;
+        if (S && pos === 0) avance(S, t);
         if (pos % 4 === 0 && suiv !== null) { cour = suiv; suiv = null; depuis = mesure; change = true; }
-        else if (pos === 0 && depuis !== null && ui("hasard").checked && mesure - depuis >= Number(ui("duree").value)) { cour = hasard(); depuis = mesure; change = true; }
+        else if (prevu !== null) { change = prevu !== cour || S.debut; cour = prevu; depuis = mesure; }
+        else if (!S && pos === 0 && depuis !== null && ui("hasard").checked && mesure - depuis >= Number(ui("duree").value)) { cour = hasard(); depuis = mesure; change = true; }
         if (depuis === null) { depuis = mesure; change = true; }
-        if (change || !voix) { voix = voicing(cour); setTimeout(function () { marquer(); dire("Accord en cours : " + nomAccord(cour) + ". Touchez un autre accord : il arrive au prochain temps."); }, Math.max(0, (t - ctx.currentTime) * 1000)); }
-        var cle = ui("jeu").value, J = JEUX[cle === "auto" ? selon() : cle], s = 60 / state.bpm / 4, inst = ui("inst").value, o = octave(), long = J.d > 15;
+        if (change || !voix) { voix = voicing(cour); setTimeout(function () { marquer(); dire((S ? S.P.nom + " · " : "Accord en cours : ") + nomAccord(cour) + ". Touchez un autre accord : il arrive au prochain temps."); }, Math.max(0, (t - ctx.currentTime) * 1000)); }
+        var cle = ui("jeu").value, J = JEUX[cle === "auto" ? selon() : cle], force = S ? S.P.v : 1, s = 60 / state.bpm / 4, inst = ui("inst").value, o = octave(), long = J.d > 15;
+        if ((S && S.x === "p") || (!aM && !J.a)) { J = JEUX.nappe; long = true; } // pont, ou arpège sans sa mélodie : accords tenus
         var reste = long ? 16 - pos : J.d, on = function (m) { return m && m[pos] !== "." && m[pos]; };
         // Variations : des notes manquent, d'autres s'ajoutent, et la quatrième mesure se termine autrement.
         var fin4 = mesure % 4 === 3 && pos >= 8, saute = pos && !long && Math.random() < (fin4 ? 0.35 : 0.14), bonus = !long && pos % 2 === 0 && !on(J.a) && Math.random() < (fin4 ? 0.3 : 0.07);
         if (change || (pos === 0 && mesure % 4 === 0)) sens = [[0, 1, 2, 3, 2, 1], [0, 2, 1, 3], [3, 2, 1, 0, 1], [0, 1, 3, 2, 3], [0, 3, 1, 2, 3, 2, 1]][Math.floor(Math.random() * 5)];
-        if (bonus && voix) { var nb = voix[Math.floor(Math.random() * 4)] + 12 + o; note(inst, nb, t, 2 * s, 0.4, "m"); eclaire([nb], t, 2 * s); }
-        if ((on(J.a) && !saute) || (change && pos && long)) { // un accord tenu change aussi en cours de mesure
+        if (bonus && aM && !S) { var nb = voix[Math.floor(Math.random() * 4)] + 12 + o; note(inst, nb, t, 2 * s, 0.4, "m"); eclaire([nb], t, 2 * s); }
+        if (aN && ((on(J.a) && !saute) || (change && pos && long))) { // un accord tenu change aussi en cours de mesure
           if (long) sons.forEach(function (x) { if (x.nappe && x.fin > t) x.court(t); });
-          voix.forEach(function (n, i) { var x = note(inst, n + o, t + i * 0.006, long ? null : reste * s, pos % 8 ? 0.55 : 0.7, "n"); if (long) { x.nappe = true; x.fin = t + reste * s; x.court = x.stop; x.minuteur = setTimeout(function () { x.stop(Math.max(ctx.currentTime, x.fin)); }, Math.max(0, (x.fin - ctx.currentTime - 0.15) * 1000)); } });
+          voix.forEach(function (n, i) { var x = note(inst, n + o, t + i * 0.006, long ? null : reste * s, (pos % 8 ? 0.55 : 0.7) * force, "n"); if (long) { x.nappe = true; x.fin = t + reste * s; x.court = x.stop; x.minuteur = setTimeout(function () { x.stop(Math.max(ctx.currentTime, x.fin)); }, Math.max(0, (x.fin - ctx.currentTime - 0.15) * 1000)); } });
+          if (S && S.x === "r" && !long) note(inst, voix[3] + 12 + o, t, reste * s, 0.4, "n"); // le refrain s'ouvre vers l'aigu
           eclaire(voix, t, reste * s);
         }
-        if (on(J.n) && !saute) { var ordre = sens, i = ordre[(long ? pos : pos / 2) % ordre.length], n = voix[i] + o + (long ? 0 : 12 * (pos >= 8 ? 1 : 0)); note(inst, n, t, (long ? 0.8 : J.d) * s, long ? 0.35 : 0.7, "m"); eclaire([n], t, s); }
-        var b = on(J.b); if (b || (change && pos && long)) note(inst, basse(cour) + (b === "o" ? 12 : 0), t, (long ? Math.min(7.5, reste) : J.a && J.d < 3 ? 1.6 : 7) * s, 0.8, "n");
+        // Air chanté : toujours en couplet / refrain ; sinon, seulement quand la mélodie joue seule et que le jeu n'a pas d'arpège.
+        if (aM && (S || (!aN && !J.n))) {
+          var mm = S ? S.m : mesure, q = (mm % 2) * 16 + pos; if (!M) M = { motif: motif(), ph: null };
+          if (q === 0) { if (S) M.ph = airDe(S); else { M.ph = Math.random() < 0.8 ? M.motif : null; M.motif = Math.random() < 0.3 ? motif() : variation(M.motif); if (M.motif.length < 3 || M.motif.some(function (x) { return x[1] > 13; })) M.motif = motif(); } }
+          if (M.ph) chanter(M.ph, q, t, s, 0.9 * force, false);
+        }
+        if (aM && on(J.n) && !saute) { var ordre = sens, i = ordre[(long ? pos : pos / 2) % ordre.length], n = voix[i] + o + (long ? 0 : 12 * (pos >= 8 ? 1 : 0)); note(inst, n, t, (long ? 0.8 : J.d) * s, (long ? 0.35 : 0.7) * (S ? 0.6 : 1), "m"); eclaire([n], t, s); }
+        var b = on(J.b); if (aN && (b || (change && pos && long))) note(inst, basse(cour) + (b === "o" ? 12 : 0), t, (long ? Math.min(7.5, reste) : J.a && J.d < 3 ? 1.6 : 7) * s, 0.8, "n");
       }
-      function silence() { sons.slice().forEach(function (s) { s.coupe(); }); sons = []; V = null; Object.keys(tenues).forEach(lacher); if (auto) basculer(); }
+      function silence() { sons.slice().forEach(function (s) { s.coupe(); }); sons = []; V = null; F = null; M = null; Object.keys(tenues).forEach(lacher); if (auto) basculer(); }
       function basculer() {
-        if (!auto) { if (!pret()) return; ctx.resume(); auto = true; depuis = null; suiv = null; V = null; if (!playing) start(); } else { auto = false; suiv = null; relacher(ctx.currentTime); V = null; prochain = { n: 0, m: 0 }; relire(); dire("Accords magiques : jouez-les dans n'importe quel ordre, ils vont toujours ensemble."); }
-        var b = ui("auto"); b.textContent = auto ? "■ Arrêter le piano automatique" : "♫ Lancer le piano automatique"; b.classList.toggle("is-on", auto); b.setAttribute("aria-pressed", String(auto)); marquer();
+        if (!auto) { if (!pret()) return; ctx.resume(); auto = true; depuis = null; suiv = null; V = null; F = null; M = null; if (!playing) start(); } else { auto = false; suiv = null; relacher(ctx.currentTime); V = null; F = null; M = null; prochain = { n: 0, m: 0 }; relire(); dire("Accords magiques : jouez-les dans n'importe quel ordre, ils vont toujours ensemble."); }
+        var b = ui("auto"); b.textContent = auto ? "■ Arrêter le piano automatique" : "♫ Lancer le piano automatique"; b.classList.toggle("is-on", auto); b.setAttribute("aria-pressed", String(auto)); marquer(); plan();
       }
       // --- Interface
       function option(sel, v, t) { var o = el("option", null, t); o.value = v; ui(sel).appendChild(o); }
@@ -1558,8 +1638,12 @@ html,body{margin:0;padding:0;background:transparent}
         b.title = "Touche " + LET[i]; clav.appendChild(b); touches.push({ el: b, pc: i % 12 }); appui(b, function (id) { toucher(i, id); }, "t" + i);
       })(i);
       ACCORDS.forEach(function (a, k) { var b = el("button"); b.type = "button"; b.appendChild(el("b")); b.appendChild(el("span", null, a[3] + " · " + (k + 1))); box.appendChild(b); pads.push(b); appui(b, function (id) { jouer(k, id); }, "a" + k); });
-      function reglages() { var v = ui("jeu").value === "voyage"; ui("champ-duree").hidden = v; ui("champ-voyage").hidden = ui("champ-resp").hidden = !v; }
-      ui("jeu").onchange = function () { if (ctx) relacher(ctx.currentTime); V = null; depuis = null; reglages(); }; reglages();
+      function reglages() { var v = ui("jeu").value === "voyage"; var f = chanson(); ui("champ-duree").hidden = v; ui("champ-voyage").hidden = !v || f; ui("champ-resp").hidden = !v && !f; ui("champ-longueur").hidden = !f; }
+      ui("jeu").onchange = ui("forme").onchange = function () { libere(); reglages(); }; reglages();
+      ui("longueur").onchange = function () { plan(); };
+      ui("parties").onchange = function () { // la partie retirée s'éteint, l'autre continue
+        if (!ctx || joue("n")) return; var t = ctx.currentTime; relacher(t); sons.forEach(function (x) { if (x.nappe) x.court(t); });
+      };
       ui("auto").onclick = basculer;
       ui("ton").onchange = function () { voix = null; nommer(); }; nommer();
       function saisie(e) { return !ui("ordi").checked || e.ctrlKey || e.metaKey || e.altKey || /^(SELECT|TEXTAREA)$/.test(e.target.tagName) || (e.target.tagName === "INPUT" && e.target.type === "number"); }
@@ -1570,12 +1654,12 @@ html,body{margin:0;padding:0;background:transparent}
       document.addEventListener("keyup", function (e) { lacher(e.code); });
       window.addEventListener("blur", function () { Object.keys(tenues).forEach(lacher); });
       return {
-        pas: pas, silence: silence, glisser: glisser, relire: relire, couvre: function (t) { 
+        pas: pas, silence: silence, glisser: glisser, plan: function () { if (!auto) plan(); }, relire: relire, couvre: function (t) { 
           if (!auto) return false;
-          if (V && V.etape >= 0 && ui("resp").checked && ETAPES[V.etape].bat.indexOf(VOICES[t.voice].g) < 0) return true;
+          if (ui("resp").checked && (F ? PARTIES[PLAN[F.i]].bat : V && V.etape >= 0 ? ETAPES[V.etape].bat : "bscptx").indexOf(VOICES[t.voice].g) < 0) return true;
           return ui("place").checked && /^(bass|acid|pluck|stab|bell|blip)$/.test(t.voice);
         },
-        etat: function () { return { auto: auto, accord: cour, suivant: suiv, voix: voix, sons: sons.length, etape: V && V.etape >= 0 ? ETAPES[V.etape].nom : null, ton: tonique(), total: V && V.total }; }, ACCORDS: ACCORDS
+        etat: function () { return { auto: auto, accord: cour, suivant: suiv, voix: voix, sons: sons.length, forme: F && { i: F.i, n: F.n, dep: F.dep, s: F.s }, etape: V && V.etape >= 0 ? ETAPES[V.etape].nom : null, ton: tonique(), total: V && V.total }; }, ACCORDS: ACCORDS
       };
     })();
     root.csbrPiano = piano;
