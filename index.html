@@ -63,7 +63,7 @@ html,body{margin:0;padding:0;background:transparent}
 .csbr-step.is-out{opacity:.22}
 .csbr-step.is-play{outline:2px solid #fff;outline-offset:1px}
 .csbr-params{display:flex;flex-direction:column;gap:1px;flex:1;min-width:0}
-.csbr-p{display:grid;grid-template-columns:78px 1fr;align-items:center;gap:6px;height:23px}
+.csbr-p{display:grid;grid-template-columns:64px minmax(0,1fr) 14px;align-items:center;gap:5px;height:23px}
 .csbr-p input{width:100%;accent-color:var(--acc);height:14px}
 .csbr-p span{font-size:11px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .csbr-p b{color:var(--txt);font-weight:600}
@@ -113,63 +113,80 @@ html,body{margin:0;padding:0;background:transparent}
 .csbr-syn-c{background:#262c34;border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-width:0}
 .csbr-syn-c h4{margin:0 0 6px;font-size:13px;color:var(--acc)}
 .csbr-syn-c h4 small{color:var(--mut);font-weight:400}
-.csbr-syn-c .csbr-p{grid-template-columns:minmax(70px,1fr) 150px}
+.csbr-syn-c .csbr-p{grid-template-columns:minmax(60px,1fr) 128px 14px}
+.csbr{position:relative}
+.csbr-q{display:inline-flex;flex:none;align-items:center;justify-content:center;width:14px;height:14px;border:1px solid currentColor;border-radius:50%;font-size:9px;font-weight:600;line-height:1;color:var(--mut);opacity:.55;cursor:help;position:relative;user-select:none;-webkit-user-select:none}
+.csbr-q::after{content:"";position:absolute;inset:-5px}
+.csbr-q:hover{opacity:1;color:var(--acc)}
+.csbr-duo{display:inline-flex;align-items:center;gap:5px;max-width:100%;min-width:0}
+.csbr-duo:has(>[hidden]){display:none}
+.csbr .csbr-p .csbr-q{color:var(--mut)}
+.csbr-head{flex-wrap:wrap}
+.csbr-head .csbr-num{flex:1 1 100%}
+.csbr-steps .csbr-q{align-self:center;margin-top:4px}
+.csbr-head .csbr-q,.csbr-foot .csbr-q,.csbr-add .csbr-q{margin-left:4px}
+.csbr-bulle{position:absolute;z-index:20;width:max-content;max-width:min(270px,calc(100% - 12px));padding:8px 10px;border:1px solid #55606e;border-radius:8px;background:#0c0f13;color:var(--txt);font-size:13px;line-height:1.4;font-weight:400;white-space:pre-line;box-shadow:0 6px 18px rgba(0,0,0,.5);pointer-events:none}
+.csbr-bulle[hidden]{display:none}
 .csbr-help{color:var(--mut);font-size:12px;margin-top:6px}
 .csbr-help i{display:inline-block;width:10px;height:10px;border-radius:2px;vertical-align:-1px;margin:0 3px}
 </style>
 
   <div class="csbr-top">
     <div class="csbr-title">Boîte à rythme</div>
-    <button type="button" class="csbr-btn csbr-play" data-act="play">▶ Lecture</button>
-    <label class="csbr-field">Tempo <input type="number" min="40" max="240" step="1" data-g="bpm"/> BPM</label>
+    <button type="button" class="csbr-btn csbr-play" data-act="play" data-aide="Lance ou arrête la boîte à rythme. Arrêter coupe aussi le piano automatique.">▶ Lecture</button>
+    <label class="csbr-field" data-aide="Vitesse du morceau, en battements par minute. 60 : très lent. 120 : vitesse de la danse. 170 : très rapide.">Tempo <input type="number" min="40" max="240" step="1" data-g="bpm"/> BPM</label>
     <span class="csbr-vols" role="group" aria-label="Volumes">
-      <label class="csbr-field" title="Volume de l'ensemble">Général <input type="range" min="0" max="100" data-g="master"/></label>
-      <label class="csbr-field" title="Volume de toutes les voies de la boîte à rythme">Rythme <input type="range" min="0" max="100" data-g="rythme"/></label>
-      <label class="csbr-field" title="Volume du piano, des accords et du voyage planant">Piano <input type="range" min="0" max="100" data-g="piano"/></label>
+      <label class="csbr-field" data-aide="Volume de tout ce que vous entendez, rythme et piano ensemble.">Général <input type="range" min="0" max="100" data-g="master"/></label>
+      <label class="csbr-field" data-aide="Volume de la boîte à rythme seule. Le piano ne change pas.">Rythme <input type="range" min="0" max="100" data-g="rythme"/></label>
+      <label class="csbr-field" data-aide="Volume du piano, des accords et du voyage planant">Piano <input type="range" min="0" max="100" data-g="piano"/></label>
     </span>
-    <span class="csbr-field" data-info="count"></span>
-    <button type="button" class="csbr-btn" data-act="clear" title="Éteint tous les pas, garde les réglages">Effacer les pas</button>
-    <select class="csbr-btn csbr-loops" data-act="loops" aria-label="Boucles prêtes" title="161 boucles dans 16 styles, du tempo le plus lent au plus rapide. Change le tempo et les voies."></select>
-    <label class="csbr-field" title="Coché : pendant la lecture, une nouvelle boucle s'installe progressivement (voies, tempo, potentiomètres et pas). Décoché : elle démarre directement."><input type="checkbox" data-act="fondu"/> Transition</label>
-    <select class="csbr-btn" data-act="fondu-duree" aria-label="Durée de la transition" hidden=""><option value="2">en 2 mesures</option><option value="4" selected="">en 4 mesures</option><option value="8">en 8 mesures</option><option value="16">en 16 mesures</option></select>
-    <button type="button" class="csbr-btn" data-act="undo" hidden="" title="Revenir au rythme d&#39;avant le chargement de la boucle">↶ Annuler</button>
-    <button type="button" class="csbr-btn" data-act="import-midi" title="Ouvre un fichier MIDI (.mid) de votre ordinateur et en fait une boucle. Le fichier reste dans votre navigateur.">Importer MIDI</button>
-    <button type="button" class="csbr-btn" data-act="export-midi" title="Télécharge le rythme en MIDI, pour un logiciel de musique">Exporter MIDI</button>
-    <button type="button" class="csbr-btn" data-act="import" title="Charge un fichier .csv, .txt ou .json enregistré par cette boîte à rythme">Importer CSV</button>
-    <button type="button" class="csbr-btn" data-act="export" title="Télécharge le rythme dans un fichier CSV (Excel, LibreOffice ou éditeur de texte)">Exporter CSV</button>
-    <label class="csbr-field" data-act="midi-champ" hidden="">Passage du MIDI <select class="csbr-btn" data-act="midi-mes"></select></label>
+    <span class="csbr-field" data-info="count" data-aide="Nombre de sons utilisés, sur 20 possibles."></span>
+    <button type="button" class="csbr-btn" data-act="clear" data-aide="Éteint toutes les cases pour repartir d'un rythme vide. Les sons et leurs réglages restent en place.">Effacer les pas</button>
+    <select class="csbr-btn csbr-loops" data-act="loops" aria-label="Boucles prêtes" data-aide="161 rythmes tout faits, dans 16 styles, du plus lent au plus rapide. En choisir un remplace les sons et la vitesse en cours."></select>
+    <label class="csbr-field" data-aide="Coché : pendant la lecture, le nouveau rythme s'installe peu à peu. Décoché : il démarre aussitôt."><input type="checkbox" data-act="fondu"/> Transition</label>
+    <select class="csbr-btn" data-act="fondu-duree" aria-label="Durée de la transition" hidden="" data-aide="Temps que met le nouveau rythme à remplacer l'ancien. Une mesure compte quatre battements."><option value="2">en 2 mesures</option><option value="4" selected="">en 4 mesures</option><option value="8">en 8 mesures</option><option value="16">en 16 mesures</option></select>
+    <button type="button" class="csbr-btn" data-act="undo" hidden="" data-aide="Reprend le rythme que vous aviez avant de charger la boucle.">↶ Annuler</button>
+    <button type="button" class="csbr-btn" data-act="import-midi" data-aide="Ouvre un fichier MIDI (.mid) de votre appareil et en fait un rythme. Le fichier reste dans votre navigateur.">Importer MIDI</button>
+    <button type="button" class="csbr-btn" data-act="export-midi" data-aide="Télécharge le rythme pour l'ouvrir dans un logiciel de musique. Le piano n'y figure pas.">Exporter MIDI</button>
+    <button type="button" class="csbr-btn" data-act="import" data-aide="Recharge un rythme enregistré avec « Exporter CSV ».">Importer CSV</button>
+    <button type="button" class="csbr-btn" data-act="export" data-aide="Enregistre votre rythme, les volumes et les effets du piano dans un fichier, pour les retrouver plus tard.">Exporter CSV</button>
+    <label class="csbr-field" data-act="midi-champ" hidden="" data-aide="Choisit les mesures du fichier MIDI à transformer en rythme.">Passage du MIDI <select class="csbr-btn" data-act="midi-mes"></select></label>
     <input type="file" data-act="file" hidden=""/>
   </div>
   <div class="csbr-status" aria-live="polite"></div>
   <div class="csbr-pil">
     <b>Pilote automatique</b>
-    <label class="csbr-field" title="Le pilote ajoute ou coupe des voies et tourne les boutons de la boucle en cours"><input type="checkbox" data-pil="evo" checked=""/> Faire évoluer la boucle</label>
-    <label class="csbr-field" title="Le pilote passe peu à peu d'une boucle prête à une autre. Avec les deux cases cochées, l'évolution se met en pause pendant chaque passage."><input type="checkbox" data-pil="ench"/> Enchaîner les boucles</label>
-    <label class="csbr-field" data-pil="champ-duree">Évolue toutes les <select data-pil="duree"><option value="2">2 mesures</option><option value="4">4 mesures</option><option value="8" selected="">8 mesures</option><option value="16">16 mesures</option><option value="32">32 mesures</option></select></label>
-    <label class="csbr-field" data-pil="champ-force">Intensité <select data-pil="force"><option value="0.5">Discrète</option><option value="1" selected="">Normale</option><option value="1.6">Marquée</option></select></label>
-    <label class="csbr-field" data-pil="champ-tenue" hidden="" title="Temps entre deux passages">Garde chaque boucle <select data-pil="tenue"><option value="4">4 mesures</option><option value="8">8 mesures</option><option value="16" selected="">16 mesures</option><option value="32">32 mesures</option><option value="64">64 mesures</option></select></label>
-    <label class="csbr-field" data-pil="champ-passage" hidden="">Passage en <select data-pil="passage"><option value="2">2 mesures</option><option value="4">4 mesures</option><option value="8" selected="">8 mesures</option><option value="16">16 mesures</option><option value="32">32 mesures</option></select></label>
-    <label class="csbr-field" data-pil="champ-vers" hidden="">Vers <select data-pil="vers"><option value="proche">Un tempo proche</option><option value="meme">Le même style</option><option value="hasard">Au hasard</option></select></label>
-    <button type="button" class="csbr-btn" data-pil="go">✈ Lancer le pilote</button>
+    <label class="csbr-field" data-aide="Le pilote ajoute ou coupe des sons et tourne les boutons du rythme en cours."><input type="checkbox" data-pil="evo" checked=""/> Faire évoluer la boucle</label>
+    <label class="csbr-field" data-aide="Le pilote passe peu à peu d'un rythme tout fait à un autre. Avec les deux cases cochées, l'évolution se met en pause pendant chaque passage."><input type="checkbox" data-pil="ench"/> Enchaîner les boucles</label>
+    <label class="csbr-field" data-pil="champ-duree" data-aide="Nombre de mesures entre deux changements du pilote.">Évolue toutes les <select data-pil="duree"><option value="2">2 mesures</option><option value="4">4 mesures</option><option value="8" selected="">8 mesures</option><option value="16">16 mesures</option><option value="32">32 mesures</option></select></label>
+    <label class="csbr-field" data-pil="champ-force" data-aide="Ampleur des changements : discrets, normaux ou marqués.">Intensité <select data-pil="force"><option value="0.5">Discrète</option><option value="1" selected="">Normale</option><option value="1.6">Marquée</option></select></label>
+    <label class="csbr-field" data-pil="champ-tenue" hidden="" data-aide="Temps pendant lequel un rythme joue avant de passer au suivant.">Garde chaque boucle <select data-pil="tenue"><option value="4">4 mesures</option><option value="8">8 mesures</option><option value="16" selected="">16 mesures</option><option value="32">32 mesures</option><option value="64">64 mesures</option></select></label>
+    <label class="csbr-field" data-pil="champ-passage" hidden="" data-aide="Durée du fondu entre deux rythmes.">Passage en <select data-pil="passage"><option value="2">2 mesures</option><option value="4">4 mesures</option><option value="8" selected="">8 mesures</option><option value="16">16 mesures</option><option value="32">32 mesures</option></select></label>
+    <label class="csbr-field" data-pil="champ-vers" hidden="" data-aide="Comment le pilote choisit le rythme suivant.">Vers <select data-pil="vers"><option value="proche">Un tempo proche</option><option value="meme">Le même style</option><option value="hasard">Au hasard</option></select></label>
+    <button type="button" class="csbr-btn" data-pil="go" data-aide="Démarre ou arrête le pilote : il fait varier le rythme à votre place, selon les cases cochées.">✈ Lancer le pilote</button>
     <div class="csbr-pil-txt" data-pil="txt">Le pilote bouge les boutons pendant la lecture. Un potentiomètre bleu est en train d'être piloté. Vous gardez la main : un réglage que vous touchez n'est plus piloté.</div>
   </div>
   <div class="csbr-pia">
     <div class="csbr-pia-l">
       <b>Piano</b>
-      <label class="csbr-field">Instrument <select data-pia="inst"></select></label>
-      <label class="csbr-field" title="Les accords et les touches marquées d'un point orange suivent cette tonalité">Tonalité <select data-pia="ton"></select></label>
-      <label class="csbr-field">Octave <select data-pia="oct"><option value="-1">grave</option><option value="0" selected="">médium</option><option value="1">aiguë</option></select></label>
-      <label class="csbr-field">Volume <input type="range" min="0" max="100" data-g="piano" aria-label="Volume du piano"/></label>
-      <label class="csbr-field" title="Notes : Q S D F G H J K et Z E T Y U sur un clavier français. Accords : chiffres 1 à 8."><input type="checkbox" data-pia="ordi"/> Jouer avec le clavier de l'ordinateur</label>
+      <label class="csbr-field" data-aide="Son utilisé pour le clavier, les accords et la mélodie. La nappe du voyage planant garde son propre son.">Instrument <select data-pia="inst"></select></label>
+      <label class="csbr-field" data-aide="Famille de notes utilisée. Les accords et les touches marquées d'un point orange la suivent : ces touches sonnent toujours juste.">Tonalité <select data-pia="ton"></select></label>
+      <label class="csbr-field" data-aide="Joue plus grave ou plus aigu, avec les mêmes touches.">Octave <select data-pia="oct"><option value="-1">grave</option><option value="0" selected="">médium</option><option value="1">aiguë</option></select></label>
+      <label class="csbr-field" data-aide="Volume de tout le piano : le même réglage que « Piano » en haut.">Volume <input type="range" min="0" max="100" data-g="piano" aria-label="Volume du piano"/></label>
+      <label class="csbr-field" data-aide="Notes blanches : Q S D F G H J K. Notes noires : Z E T Y U. Accords : chiffres 1 à 8. Touches d'un clavier français."><input type="checkbox" data-pia="ordi"/> Jouer avec le clavier de l'ordinateur</label>
     </div>
     <div class="csbr-pia-l">
-      <button type="button" class="csbr-btn" data-pia="auto" aria-pressed="false">♫ Lancer le piano automatique</button>
-      <label class="csbr-field">Jeu <select data-pia="jeu"></select></label>
-      <label class="csbr-field" data-pia="champ-voyage" title="Brume, éveil, envol, sommet, apesanteur, retour. Le voyage suivant repart dans une tonalité voisine.">Un voyage dure <select data-pia="voyage"><option value="2">2 minutes</option><option value="4" selected="">4 minutes</option><option value="8">8 minutes</option><option value="15">15 minutes</option></select></label>
-      <label class="csbr-field" data-pia="champ-resp" title="Décoché : la batterie joue tout le temps. Coché : elle se tait au début et dans l'apesanteur, puis revient peu à peu."><input type="checkbox" data-pia="resp"/> Faire respirer la batterie</label>
-      <label class="csbr-field" data-pia="champ-duree">Change d'accord toutes les <select data-pia="duree"><option value="1">mesures</option><option value="2" selected="">2 mesures</option><option value="4">4 mesures</option></select></label>
-      <label class="csbr-field" title="Décoché : le piano garde votre accord jusqu'au suivant"><input type="checkbox" data-pia="hasard" checked=""/> Enchaîner les accords tout seul</label>
-      <label class="csbr-field" title="Coupe les basses et synthés de la boucle, qui peuvent être dans une autre tonalité, tant que le piano automatique joue"><input type="checkbox" data-pia="place" checked=""/> Couper les synthés de la boucle</label>
+      <button type="button" class="csbr-btn" data-pia="auto" aria-pressed="false" data-aide="Le système joue du piano tout seul, calé sur le rythme. Il lance aussi la lecture si elle est arrêtée.">♫ Lancer le piano automatique</button>
+      <label class="csbr-field" data-aide="Façon de jouer du piano automatique. « Voyage planant » évolue lentement pendant plusieurs minutes. Les autres jeux suivent un style.">Jeu <select data-pia="jeu"></select></label>
+      <label class="csbr-field" data-pia="champ-voyage" data-aide="Durée d'un voyage en six étapes : brume, éveil, envol, sommet, apesanteur, retour. Le suivant repart dans une tonalité voisine.">Un voyage dure <select data-pia="voyage"><option value="2">2 minutes</option><option value="4" selected="">4 minutes</option><option value="8">8 minutes</option><option value="15">15 minutes</option></select></label>
+      <label class="csbr-field" data-pia="champ-resp" data-aide="Décoché : la batterie joue tout le temps. Coché : elle se tait au début et dans l'apesanteur, puis revient peu à peu."><input type="checkbox" data-pia="resp"/> Faire respirer la batterie</label>
+      <label class="csbr-field" data-pia="champ-duree" data-aide="Temps pendant lequel un accord dure avant le suivant.">Change d'accord toutes les <select data-pia="duree"><option value="1">mesures</option><option value="2" selected="">2 mesures</option><option value="4">4 mesures</option></select></label>
+      <label class="csbr-field" data-aide="Coché : le piano change d'accord seul. Décoché : il garde le vôtre jusqu'à ce que vous en touchiez un autre."><input type="checkbox" data-pia="hasard" checked=""/> Enchaîner les accords tout seul</label>
+      <label class="csbr-field" data-aide="Coché : retire les basses et synthés du rythme pendant le piano automatique, pour éviter les fausses notes. Décoché : tout joue."><input type="checkbox" data-pia="place" checked=""/> Couper les synthés de la boucle</label>
+    </div>
+    <div class="csbr-pia-l">
+      <span class="csbr-field" data-aide="Cliquez ou touchez pour jouer une note. Un point orange marque les notes qui vont avec la tonalité choisie.">Clavier</span>
+      <span class="csbr-field" data-aide="Huit accords prêts à jouer, qui vont toujours ensemble, dans n'importe quel ordre. Pendant le piano automatique, l'accord touché arrive au prochain temps.">Accords magiques</span>
     </div>
     <div class="csbr-pia-c">
       <div class="csbr-clav" role="group" aria-label="Clavier d'une octave"></div>
@@ -179,9 +196,9 @@ html,body{margin:0;padding:0;background:transparent}
     <details class="csbr-syn" open="">
       <summary>Effets de la nappe et de la mélodie</summary>
       <div class="csbr-pia-l">
-        <label class="csbr-field" title="Pendant que le piano automatique joue, le système tourne seul les potentiomètres de chaque partie. Un réglage que vous touchez reste à vous."><input type="checkbox" data-pia="evo" checked=""/> Faire évoluer les effets tout seul</label>
-        <label class="csbr-field">Intensité <select data-pia="evo-force"><option value="0.55">Douce</option><option value="1" selected="">Normale</option><option value="1.5">Forte</option></select></label>
-        <button type="button" class="csbr-btn" data-pia="syn-zero" title="Remet tous les effets à leur valeur de départ">Effets de départ</button>
+        <label class="csbr-field" data-aide="Le système tourne seul les effets de la nappe et de la mélodie pendant le piano automatique. Un réglage que vous touchez reste à vous."><input type="checkbox" data-pia="evo" checked=""/> Faire évoluer les effets tout seul</label>
+        <label class="csbr-field" data-aide="Ampleur des changements d'effets : douce, normale ou forte.">Intensité <select data-pia="evo-force"><option value="0.55">Douce</option><option value="1" selected="">Normale</option><option value="1.5">Forte</option></select></label>
+        <button type="button" class="csbr-btn" data-pia="syn-zero" data-aide="Remet tous les effets de la nappe et de la mélodie à leur valeur de départ.">Effets de départ</button>
       </div>
       <div class="csbr-syn-g" data-pia="syn"></div>
     </details>
@@ -189,7 +206,7 @@ html,body{margin:0;padding:0;background:transparent}
   <div class="csbr-tracks"></div>
   <div class="csbr-help">
     Clic sur un pas : <i style="background:#3fb6ff"></i>actif → <i style="background:#ff8a1f"></i>accentué → éteint.
-    M = muet, S = solo, ♪ = écouter le son. Survolez un réglage pour voir son rôle.
+    M = muet, S = solo, ♪ = écouter le son. Survolez ou touchez un « ? » pour voir à quoi sert un réglage.
   </div>
 
 <script>
@@ -259,27 +276,27 @@ html,body{margin:0;padding:0;background:transparent}
     var cutHz = function (v) { return 80 * Math.pow(18000 / 80, v / 100); };
     var decMul = function (v) { return Math.pow(10, (v - 50) / 50); };
     var PARAMS = [
-      { k: "fx3",   l: "Répétition",         min: 0,    max: 3,   d: 0,   f: function (v) { return v ? "×" + (v + 1) : "off"; }, h: "Répétition : rejoue le son 2 à 4 fois dans le même pas (ratchet)" },
-      { k: "fx2",   l: "Anneau",         min: 0,    max: 100, d: 0,   f: pct, h: "Anneau (modulation en anneau) : timbre métallique, robotique" },
-      { k: "fx1",   l: "Bitcrush",         min: 0,    max: 100, d: 0,   f: pct, h: "Bitcrush : réduit la résolution, son « 8 bits »" },
-      { k: "len",   l: "Longueur",    min: 1,    max: 16,  d: 16,  f: function (v) { return v + " pas"; }, h: "Nombre de pas joués par la voie (en dessous de 16 : polyrythmie)" },
-      { k: "val",   l: "Value",       min: 0,    max: 100, d: 100, f: pct, h: "Value – Probabilité qu'un pas actif soit joué (100 % = toujours)" },
-      { k: "swing", l: "Swing",       min: 0,    max: 75,  d: 0,   f: pct, h: "Retarde les pas pairs pour un groove « chaloupé »" },
-      { k: "rate",  l: "Tempo",       min: 0,    max: 3,   d: 1,   f: function (v) { return ["×½", "×1", "×1,5", "×2"][v]; }, h: "Vitesse de cette voie par rapport au tempo général" },
-      { k: "send",  l: "Send",        min: 0,    max: 100, d: 60,  f: pct, h: "Quantité totale envoyée vers Echo, Delay et Reverb" },
-      { k: "drive", l: "Drive",       min: 0,    max: 100, d: 0,   f: pct, h: "Saturation" },
-      { k: "res",   l: "Résonance",   min: 0,    max: 100, d: 5,   f: pct, h: "Résonance du filtre (accentue la fréquence de coupure)" },
-      { k: "cut",   l: "Cutoff",      min: 0,    max: 100, d: 100, f: function (v) { var h = cutHz(v); return h >= 1000 ? (h / 1000).toFixed(1) + " kHz" : Math.round(h) + " Hz"; }, h: "Fréquence de coupure du filtre passe-bas" },
-      { k: "acc",   l: "Accent",      min: 0,    max: 100, d: 50,  f: pct, h: "Volume supplémentaire des pas accentués (orange)" },
-      { k: "pan",   l: "Panoramique", min: -100, max: 100, d: 0,   f: function (v) { return v ? (v < 0 ? "G" : "D") + Math.abs(v) : "C"; }, h: "Position gauche / droite" },
-      { k: "snap",  l: "Snappy",      min: 0,    max: 100, d: 50,  f: pct, h: "Part de bruit et de claquement dans le son" },
-      { k: "att",   l: "Attack",      min: 0,    max: 100, d: 0,   f: function (v) { return v + " ms"; }, h: "Temps de montée du son" },
-      { k: "dec",   l: "Decay",       min: 0,    max: 100, d: 50,  f: function (v) { return "×" + decMul(v).toFixed(2); }, h: "Durée de l'extinction du son" },
-      { k: "tune",  l: "Tune",        min: -24,  max: 24,  d: 0,   f: function (v) { return (v > 0 ? "+" : "") + v + " dt"; }, h: "Hauteur, en demi-tons" },
-      { k: "echo",  l: "Echo",        min: 0,    max: 100, d: 0,   f: pct, h: "Écho court (slapback)" },
-      { k: "rev",   l: "Reverb",      min: 0,    max: 100, d: 0,   f: pct, h: "Réverbération" },
-      { k: "dly",   l: "Delay",       min: 0,    max: 100, d: 0,   f: pct, h: "Délai calé sur le tempo (croche pointée)" },
-      { k: "vol",   l: "Volume",      min: 0,    max: 100, d: 80,  f: pct, h: "Volume de la voie" }
+      { k: "fx3",   l: "Répétition",         min: 0,    max: 3,   d: 0,   f: function (v) { return v ? "×" + (v + 1) : "off"; }, h: "Rejoue le son 2, 3 ou 4 fois très vite dans la même case, comme un roulement." },
+      { k: "fx2",   l: "Anneau",         min: 0,    max: 100, d: 0,   f: pct, h: "Donne un timbre métallique, robotique." },
+      { k: "fx1",   l: "Bitcrush",         min: 0,    max: 100, d: 0,   f: pct, h: "Abîme le son pour un effet de vieille console de jeux." },
+      { k: "len",   l: "Longueur",    min: 1,    max: 16,  d: 16,  f: function (v) { return v + " pas"; }, h: "Nombre de cases jouées avant de recommencer. Moins de 16 : ce son se décale par rapport aux autres." },
+      { k: "val",   l: "Value",       min: 0,    max: 100, d: 100, f: pct, h: "Chance que chaque case allumée soit jouée. 100 % : toujours. Moins : le rythme varie tout seul." },
+      { k: "swing", l: "Swing",       min: 0,    max: 75,  d: 0,   f: pct, h: "Retarde une case sur deux, pour un rythme qui balance." },
+      { k: "rate",  l: "Tempo",       min: 0,    max: 3,   d: 1,   f: function (v) { return ["×½", "×1", "×1,5", "×2"][v]; }, h: "Vitesse de ce son par rapport au tempo général." },
+      { k: "send",  l: "Send",        min: 0,    max: 100, d: 60,  f: pct, h: "Dose générale des effets Echo, Reverb et Delay de ce son. À 0, on ne les entend plus." },
+      { k: "drive", l: "Drive",       min: 0,    max: 100, d: 0,   f: pct, h: "Sature le son : plus chaud, puis plus agressif." },
+      { k: "res",   l: "Résonance",   min: 0,    max: 100, d: 5,   f: pct, h: "Fait ressortir la zone coupée par le Cutoff. Son typique des synthétiseurs." },
+      { k: "cut",   l: "Cutoff",      min: 0,    max: 100, d: 100, f: function (v) { var h = cutHz(v); return h >= 1000 ? (h / 1000).toFixed(1) + " kHz" : Math.round(h) + " Hz"; }, h: "Retire les aigus. À droite : son clair. À gauche : son sourd et étouffé." },
+      { k: "acc",   l: "Accent",      min: 0,    max: 100, d: 50,  f: pct, h: "Force ajoutée aux cases orange." },
+      { k: "pan",   l: "Panoramique", min: -100, max: 100, d: 0,   f: function (v) { return v ? (v < 0 ? "G" : "D") + Math.abs(v) : "C"; }, h: "Place le son à gauche (G), au centre (C) ou à droite (D)." },
+      { k: "snap",  l: "Snappy",      min: 0,    max: 100, d: 50,  f: pct, h: "Dose de claquement et de souffle dans le son." },
+      { k: "att",   l: "Attack",      min: 0,    max: 100, d: 0,   f: function (v) { return v + " ms"; }, h: "Temps que met le son à monter. 0 : il claque tout de suite." },
+      { k: "dec",   l: "Decay",       min: 0,    max: 100, d: 50,  f: function (v) { return "×" + decMul(v).toFixed(2); }, h: "Temps que met le son à s'éteindre : sec ou long." },
+      { k: "tune",  l: "Tune",        min: -24,  max: 24,  d: 0,   f: function (v) { return (v > 0 ? "+" : "") + v + " dt"; }, h: "Rend le son plus grave ou plus aigu, par demi-tons." },
+      { k: "echo",  l: "Echo",        min: 0,    max: 100, d: 0,   f: pct, h: "Répétition courte et rapprochée. Dépend aussi de Send." },
+      { k: "rev",   l: "Reverb",      min: 0,    max: 100, d: 0,   f: pct, h: "Impression d'espace, comme dans une grande salle. Dépend aussi de Send." },
+      { k: "dly",   l: "Delay",       min: 0,    max: 100, d: 0,   f: pct, h: "Répétitions espacées, calées sur le tempo. Dépend aussi de Send." },
+      { k: "vol",   l: "Volume",      min: 0,    max: 100, d: 80,  f: pct, h: "Volume de ce son seul." }
     ];
 
     /* ---------- Boucles prêtes : 16 styles, 161 boucles ----------
@@ -653,6 +670,41 @@ html,body{margin:0;padding:0;background:transparent}
       bus.rev.connect(conv); conv.connect(rOut); rOut.connect(vers);
     }
 
+    /* ---------- Aide : un « ? » par réglage ----------
+       Une seule bulle pour tout l'outil : au survol, au toucher, ou en arrivant sur un réglage avec la touche Tab. */
+    function point(txt) { var q = el("span", "csbr-q", "?"); q.setAttribute("aria-hidden", "true"); q.dataset.txt = txt; return q; }
+    function aides(zone) {
+      zone.querySelectorAll("[data-aide]").forEach(function (e) {
+        var txt = e.dataset.aide, c = e.matches("button,select") ? e : e.querySelector("input,select"), q = point(txt);
+        e.removeAttribute("data-aide"); if (c) c.setAttribute("aria-description", txt);
+        if (e !== c) { e.appendChild(q); return; }
+        var duo = el("span", "csbr-duo"); e.parentNode.insertBefore(duo, e); duo.appendChild(e); duo.appendChild(q);
+      });
+    }
+    (function () {
+      var bulle = el("div", "csbr-bulle"), de = null, tab = false; bulle.hidden = true; bulle.setAttribute("aria-hidden", "true"); root.appendChild(bulle);
+      function montrer(q) {
+        de = q; bulle.textContent = q.dataset.txt; bulle.hidden = false; bulle.style.left = bulle.style.top = "0";
+        var R = root.getBoundingClientRect(), r = q.getBoundingClientRect(), w = bulle.offsetWidth, h = bulle.offsetHeight, y = r.bottom - R.top + 6;
+        if (y + h > R.height - 4) y = r.top - R.top - h - 6;
+        bulle.style.left = Math.max(6, Math.min(R.width - w - 6, r.left + r.width / 2 - R.left - w / 2)) + "px"; bulle.style.top = y + "px";
+      }
+      function cacher() { de = null; bulle.hidden = true; }
+      function cible(e) { return e.target.closest ? e.target.closest(".csbr-q") : null; }
+      root.addEventListener("pointerover", function (e) { var q = cible(e); if (e.pointerType === "mouse") { if (q) montrer(q); else if (de) cacher(); } });
+      root.addEventListener("pointerleave", function (e) { if (e.pointerType === "mouse") cacher(); });
+      // Le « ? » est souvent dans l'étiquette ou le bouton du réglage : le toucher ne doit pas actionner celui-ci.
+      root.addEventListener("click", function (e) { var q = cible(e); if (!q) { cacher(); return; } e.preventDefault(); e.stopPropagation(); if (de === q && e.pointerType !== "mouse") cacher(); else montrer(q); }, true);
+      document.addEventListener("click", function (e) { if (!root.contains(e.target)) cacher(); });
+      document.addEventListener("keydown", function (e) { tab = e.key === "Tab"; if (e.key === "Escape") cacher(); });
+      document.addEventListener("pointerdown", function () { tab = false; });
+      root.addEventListener("focusin", function (e) {
+        if (!tab) return; var z = e.target.closest(".csbr-duo, .csbr-p, .csbr-field"), q = z && z.querySelector(".csbr-q"); if (q) montrer(q); else cacher();
+      });
+      $(".csbr-tracks").addEventListener("scroll", cacher);
+    })();
+    aides(root);
+
     function shaperCurve(fn) { var n = 4096, c = new Float32Array(n); for (var i = 0; i < n; i++) c[i] = fn(i * 2 / (n - 1) - 1); return c; }
 
     function buildNodes(t) {
@@ -1018,6 +1070,7 @@ html,body{margin:0;padding:0;background:transparent}
       var bX = el("button", "csbr-mini", "✕"); bX.type = "button"; bX.title = "Supprimer la voie";
       bX.disabled = tracks.length <= 1;
       [bPlay, bM, bS, bX].forEach(function (b) { head.appendChild(b); });
+      head.appendChild(point("♪ : écouter le son.\nM : couper ce son.\nS : n'entendre que ce son (ou les sons marqués S).\n✕ : supprimer cette voie."));
       bPlay.onclick = function () { audition(t); };
       bM.onclick = function () { pilote.lacher(t, "mute"); t.mute = !t.mute; bM.classList.toggle("is-on", t.mute); col.classList.toggle("is-muted", t.mute); save(); };
       bS.onclick = function () { t.solo = !t.solo; bS.classList.toggle("is-on", t.solo); save(); };
@@ -1039,11 +1092,12 @@ html,body{margin:0;padding:0;background:transparent}
         };
         b.paint = paint; paint(); steps.push(b); stepsBox.appendChild(b);
       });
+      stepsBox.appendChild(point("Les 16 cases d'une mesure, jouées de haut en bas. Un clic : bleu, le son joue. Deux clics : orange, il joue plus fort. Trois clics : éteint."));
       body.appendChild(stepsBox);
 
       var params = el("div", "csbr-params"), refs = {};
       PARAMS.forEach(function (q) {
-        var row = el("label", "csbr-p"); row.title = q.h;
+        var row = el("label", "csbr-p"); row.dataset.aide = q.h + " Double-clic : valeur de départ.";
         var inp = el("input"); inp.type = "range"; inp.min = q.min; inp.max = q.max; inp.step = 1; inp.value = t.p[q.k];
         var lab = el("span"); lab.appendChild(document.createTextNode(q.l + " ")); var val = el("b", null, q.f(t.p[q.k])); lab.appendChild(val);
         refs[q.k] = { inp: inp, val: val, row: row };
@@ -1067,7 +1121,8 @@ html,body{margin:0;padding:0;background:transparent}
       }
       sel.value = t.voice;
       sel.onchange = function () { t.voice = sel.value; head.firstChild.textContent = "Voie " + (i + 1) + " · " + VOICES[t.voice].nom; audition(t); save(); };
-      foot.appendChild(lbl); foot.appendChild(sel); col.appendChild(foot);
+      lbl.appendChild(point("Change l'instrument de cette voie. Le rythme et les réglages restent.")); sel.setAttribute("aria-label", "Son de la voie " + (i + 1));
+      foot.appendChild(lbl); foot.appendChild(sel); col.appendChild(foot); aides(col);
 
       t.el = { col: col, steps: steps, refs: refs, bM: bM, bS: bS }; t.ph = null;
       return col;
@@ -1079,6 +1134,7 @@ html,body{margin:0;padding:0;background:transparent}
       var add = el("button", "csbr-add", "+ Ajouter une voie"); add.type = "button";
       add.disabled = tracks.length >= MAX;
       add.onclick = addTrack;
+      add.appendChild(point("Ajoute un son de plus, avec ses 16 cases et ses réglages. 20 au maximum."));
       box.appendChild(add);
       $('[data-info="count"]').textContent = tracks.length + " / " + MAX + " voies";
     }
@@ -1275,7 +1331,7 @@ html,body{margin:0;padding:0;background:transparent}
       [["n", "Nappe", "accords et basse"], ["m", "Mélodie", "notes et arpèges"]].forEach(function (x) {
         var c = x[0], bloc = el("div", "csbr-syn-c"), h = el("h4", null, x[1] + " "); h.appendChild(el("small", null, x[2])); bloc.appendChild(h);
         SYN.forEach(function (q) {
-          var row = el("label", "csbr-p"), inp = el("input"), lab = el("span"), val = el("b"); row.title = q.h + ". Double-clic : valeur de départ.";
+          var row = el("label", "csbr-p"), inp = el("input"), lab = el("span"), val = el("b"); row.dataset.aide = q.h + ". Double-clic : valeur de départ.";
           inp.type = "range"; inp.min = 0; inp.max = 100; inp.step = 1; inp.setAttribute("aria-label", x[1] + " : " + q.l);
           lab.appendChild(document.createTextNode(q.l + " ")); lab.appendChild(val); row.appendChild(inp); row.appendChild(lab); bloc.appendChild(row);
           refs[c][q.k] = { inp: inp, val: val, row: row }; affiche(c, q.k);
@@ -1283,7 +1339,7 @@ html,body{margin:0;padding:0;background:transparent}
           inp.oninput = function () { regle(Number(inp.value), true); };
           inp.ondblclick = function () { regle(q["d" + c], false); };
         });
-        ui("syn").appendChild(bloc);
+        aides(bloc); ui("syn").appendChild(bloc);
       });
       ui("syn-zero").onclick = function () { tenu = { n: {}, m: {} }; SYN.forEach(function (q) { ["n", "m"].forEach(function (c) { state.synth[c][q.k] = q["d" + c]; }); }); relire(); save(); };
       ui("evo").onchange = function () { tenu = { n: {}, m: {} }; if (!this.checked) relire(); };
