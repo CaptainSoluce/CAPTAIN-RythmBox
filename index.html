@@ -107,6 +107,13 @@ html,body{margin:0;padding:0;background:transparent}
 .csbr-acc button.is-on span{color:#2b1500}
 .csbr-acc button.is-next{border:2px dashed var(--acc)}
 .csbr-pia-txt{color:var(--mut);font-size:12px;margin-top:10px;min-height:16px}
+.csbr-syn{border-top:1px solid var(--line);margin-top:10px;padding-top:10px}
+.csbr-syn summary{cursor:pointer;font-weight:700;font-size:14px;margin-bottom:8px}
+.csbr-syn-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px}
+.csbr-syn-c{background:#262c34;border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-width:0}
+.csbr-syn-c h4{margin:0 0 6px;font-size:13px;color:var(--acc)}
+.csbr-syn-c h4 small{color:var(--mut);font-weight:400}
+.csbr-syn-c .csbr-p{grid-template-columns:minmax(70px,1fr) 150px}
 .csbr-help{color:var(--mut);font-size:12px;margin-top:6px}
 .csbr-help i{display:inline-block;width:10px;height:10px;border-radius:2px;vertical-align:-1px;margin:0 3px}
 </style>
@@ -169,6 +176,15 @@ html,body{margin:0;padding:0;background:transparent}
       <div class="csbr-acc" role="group" aria-label="Accords magiques"></div>
     </div>
     <div class="csbr-pia-txt" data-pia="txt" aria-live="polite">Accords magiques : jouez-les dans n'importe quel ordre, ils vont toujours ensemble.</div>
+    <details class="csbr-syn" open="">
+      <summary>Effets de la nappe et de la mélodie</summary>
+      <div class="csbr-pia-l">
+        <label class="csbr-field" title="Pendant que le piano automatique joue, le système tourne seul les potentiomètres de chaque partie. Un réglage que vous touchez reste à vous."><input type="checkbox" data-pia="evo" checked=""/> Faire évoluer les effets tout seul</label>
+        <label class="csbr-field">Intensité <select data-pia="evo-force"><option value="0.55">Douce</option><option value="1" selected="">Normale</option><option value="1.5">Forte</option></select></label>
+        <button type="button" class="csbr-btn" data-pia="syn-zero" title="Remet tous les effets à leur valeur de départ">Effets de départ</button>
+      </div>
+      <div class="csbr-syn-g" data-pia="syn"></div>
+    </details>
   </div>
   <div class="csbr-tracks"></div>
   <div class="csbr-help">
@@ -501,6 +517,30 @@ html,body{margin:0;padding:0;background:transparent}
 
     /* ---------- État ---------- */
     var state = { bpm: 110, master: 80, rythme: 80, piano: 60 };
+    /* Effets du piano, de 0 à 100. n : nappe (accords et basse), m : mélodie (notes et arpèges). dn, dm : valeurs de départ. */
+    var SYN = [
+      { k: "vol", l: "Volume", dn: 60, dm: 60, h: "Volume de cette partie" },
+      { k: "att", l: "Attaque", dn: 0, dm: 0, h: "Temps que met le son à monter" },
+      { k: "rel", l: "Relâchement", dn: 0, dm: 0, h: "Temps que met le son à s'éteindre" },
+      { k: "cut", l: "Filtre", dn: 85, dm: 90, h: "À gauche : sombre et étouffé. À droite : clair et brillant" },
+      { k: "res", l: "Résonance", dn: 5, dm: 5, h: "Accentue la zone du filtre, son typique des synthétiseurs" },
+      { k: "vit", l: "Vitesse LFO", dn: 25, dm: 45, h: "Vitesse du balayage du filtre et du trémolo" },
+      { k: "lfo", l: "Balayage", dn: 15, dm: 0, h: "Le filtre s'ouvre et se ferme tout seul" },
+      { k: "trem", l: "Trémolo", dn: 0, dm: 0, h: "Le volume ondule" },
+      { k: "sat", l: "Saturation", dn: 0, dm: 0, h: "Grain chaud, puis distorsion" },
+      { k: "cho", l: "Chorus", dn: 30, dm: 10, h: "Épaissit le son et l'élargit entre gauche et droite" },
+      { k: "pha", l: "Phaser", dn: 0, dm: 0, h: "Balayage creux et tournant" },
+      { k: "echo", l: "Écho", dn: 15, dm: 30, h: "Répétitions calées sur le tempo" },
+      { k: "rev", l: "Réverbération", dn: 50, dm: 50, h: "Espace autour du son. Plus grande pendant le voyage planant" }];
+    function synLu(o) { // relit les effets en refusant toute valeur hors limites ; une valeur absente garde le réglage en place
+      var r = { n: {}, m: {} };
+      SYN.forEach(function (q) { ["n", "m"].forEach(function (c) {
+        var d = state.synth ? state.synth[c][q.k] : q["d" + c], v = o && o[c] ? o[c][q.k] : null;
+        r[c][q.k] = v == null || v === "" ? d : clamp(v, 0, 100, d);
+      }); });
+      return r;
+    }
+    state.synth = synLu();
     var tracks = [];
     var uid = 0;
 
@@ -528,7 +568,7 @@ html,body{margin:0;padding:0;background:transparent}
     function sanitize(o) {
       if (!o || !Array.isArray(o.tracks) || !o.tracks.length) return null;
       var out = { bpm: clamp(o.bpm, 40, 240, 110), master: clamp(o.master, 0, 100, 80),
-        rythme: clamp(o.rythme, 0, 100, state.rythme), piano: clamp(o.piano, 0, 100, state.piano), tracks: [] };
+        rythme: clamp(o.rythme, 0, 100, state.rythme), piano: clamp(o.piano, 0, 100, state.piano), synth: synLu(o.synth), tracks: [] };
       o.tracks.slice(0, MAX).forEach(function (t) {
         if (!t || !VOICES[t.voice]) return;
         var tr = makeTrack(t.voice, "");
@@ -540,7 +580,7 @@ html,body{margin:0;padding:0;background:transparent}
       return out.tracks.length ? out : null;
     }
     function serialize() {
-      return { app: "boite-a-rythme", version: 1, bpm: state.bpm, master: state.master, rythme: state.rythme, piano: state.piano,
+      return { app: "boite-a-rythme", version: 1, bpm: state.bpm, master: state.master, rythme: state.rythme, piano: state.piano, synth: state.synth,
         tracks: tracks.map(function (t) { return { voice: t.voice, steps: t.steps.slice(), p: Object.assign({}, t.p), mute: t.mute, solo: t.solo }; }) };
     }
     var saveTimer = null;
@@ -904,7 +944,7 @@ html,body{margin:0;padding:0;background:transparent}
         if (clock.pos === 0) clock.bar++;
       }
       planifier(ahead);
-      if (++glisse % 3 === 0) pilote.glisser();
+      if (++glisse % 3 === 0) { pilote.glisser(); piano.glisser(); }
     }
     function planifier(ahead) {
       var solo = tracks.some(function (t) { return t.solo; });
@@ -1064,6 +1104,7 @@ html,body{margin:0;padding:0;background:transparent}
       tracks = data.tracks; state.bpm = data.bpm; state.master = data.master;
       if (data.rythme != null) state.rythme = data.rythme;
       if (data.piano != null) state.piano = data.piano;
+      if (data.synth) { state.synth = data.synth; piano.relire(); }
       // Nouveau tempo en cours de lecture : on garde la place dans la mesure et on recale la grille pour toutes les voies.
       if (playing) { t0 = clock.next - clock.pos * 60 / state.bpm / 4; bar0 = clock.bar; }
       tracks.forEach(function (t) { buildNodes(t); syncTrack(t); });
@@ -1132,17 +1173,127 @@ html,body{margin:0;padding:0;background:transparent}
       function pret() {
         if (!audio()) return false;
         if (!sortie) {
-          sortie = ctx.createGain(); sortie.connect(sumP); var env = ctx.createGain(); env.gain.value = 0.22; sortie.connect(env); env.connect(busP.rev);
+          sortie = true; salle();
+          parts.n = partie("n"); parts.m = partie("m");
         }
         return true;
       }
+      /* ---------- Effets des deux parties ----------
+         Entrée → saturation → filtre → phaser → chorus → trémolo → volume → mélange, avec départs vers l'écho et la réverbération.
+         vif : valeurs entendues en ce moment ; state.synth : réglages du visiteur, auxquels le système revient. */
+      var parts = {}, vif = synLu(), refs = { n: {}, m: {} }, tenu = { n: {}, m: {} }, grande = null, longue = null;
+      function gain(v, vers) { var g = ctx.createGain(); g.gain.value = v; if (vers) g.connect(vers); return g; }
+      function oscille(hz, prof, cibles) { // oscillateur lent ; rend le réglage de profondeur
+        var x = ctx.createOscillator(), g = gain(prof); x.frequency.value = hz; x.connect(g); cibles.forEach(function (c) { g.connect(c); }); x.start(); return { f: x.frequency, p: g.gain };
+      }
+      function salle() { // grande réverbération, commune aux deux parties ; chacune y envoie ce qu'elle veut
+        var n = Math.floor(ctx.sampleRate * 6), ir = ctx.createBuffer(2, n, ctx.sampleRate), c = ctx.createConvolver();
+        for (var k = 0; k < 2; k++) { var d = ir.getChannelData(k), bas = 0; for (var i = 0; i < n; i++) { bas += ((Math.random() * 2 - 1) - bas) * (0.6 - 0.5 * i / n); d[i] = bas * Math.pow(1 - i / n, 2.5); } }
+        c.buffer = ir; longue = gain(0, c); c.connect(sumP);
+      }
+      function partie(c) {
+        var P = { in: gain(1) }, sh = ctx.createWaveShaper(), i;
+        P.pre = gain(0.05); P.post = gain(5); sh.curve = shaperCurve(function (x) { return Math.tanh(4 * x); }); sh.oversample = "2x";
+        P.filt = ctx.createBiquadFilter(); P.filt.type = "lowpass";
+        P.in.connect(P.pre); P.pre.connect(sh); sh.connect(P.post); P.post.connect(P.filt);
+        // Phaser : quatre filtres passe-tout balayés ensemble
+        var apres = gain(1), q = P.filt, aps = [];
+        P.phaS = gain(1, apres); P.phaE = gain(0, apres); P.filt.connect(P.phaS);
+        [350, 800, 1700, 3400].forEach(function (f) { var a = ctx.createBiquadFilter(); a.type = "allpass"; a.frequency.value = f; a.Q.value = 0.7; q.connect(a); q = a; aps.push(a.detune); });
+        q.connect(P.phaE); oscille(c === "n" ? 0.11 : 0.23, 1300, aps);
+        // Chorus : deux retards qui flottent, l'un à gauche, l'autre à droite
+        P.trem = gain(1); P.choS = gain(1, P.trem); P.choE = gain(0, P.trem); apres.connect(P.choS);
+        [[0.017, 0.31, -1], [0.025, 0.47, 1]].forEach(function (v) {
+          var d = ctx.createDelay(0.1); d.delayTime.value = v[0]; oscille(v[1], 0.0035, [d.delayTime]); apres.connect(d);
+          if (ctx.createStereoPanner) { var s = ctx.createStereoPanner(); s.pan.value = v[2]; d.connect(s); s.connect(P.choE); } else d.connect(P.choE);
+        });
+        P.lfoF = oscille(0.2, 0, [P.filt.detune]); P.lfoT = oscille(0.2, 0, [P.trem.gain]);
+        P.vol = gain(0.8, sumP); P.trem.connect(P.vol);
+        P.echo = gain(0, busP.dly); P.vol.connect(P.echo);
+        P.rev = gain(0); P.vol.connect(P.rev); P.rev.connect(longue); P.rev.connect(gain(0.4, busP.rev));
+        // Lumière du voyage : un filtre de plus, conduit par les étapes
+        P.lum = ctx.createBiquadFilter(); P.lum.type = "lowpass"; P.lum.frequency.value = 500; P.lum.Q.value = 0.4; P.lum.connect(P.in);
+        parts[c] = P; SYN.forEach(function (x) { poser(c, x.k, 0.001); }); return P;
+      }
+      function poser(c, k, tau) { // applique une valeur au son
+        var P = parts[c]; if (!P) return; var e = vif[c], v = e[k] / 100, t = ctx.currentTime;
+        function va(par, x) { par.setTargetAtTime(x, t, tau || 0.04); }
+        if (k === "vol") va(P.vol.gain, Math.pow(e.vol / 60, 2)); // jusqu'à +9 dB, pour faire ressortir une partie
+        else if (k === "cut") va(P.filt.frequency, 120 * Math.pow(2, v * 7.2));
+        else if (k === "res" || k === "sat") {
+          var g = 0.2 * Math.pow(30, e.sat / 100), q = e.res / 100 * 18;
+          va(P.filt.Q, q); va(P.pre.gain, g / 4); va(P.post.gain, Math.pow(g, -0.8) * Math.pow(0.2, -0.2) * Math.pow(10, -q * 0.15 / 20));
+        }
+        else if (k === "vit") { var hz = 0.05 * Math.pow(160, v); va(P.lfoF.f, hz); va(P.lfoT.f, hz); }
+        else if (k === "lfo") va(P.lfoF.p, v * 2600);
+        else if (k === "trem") { va(P.trem.gain, 1 - v * 0.45); va(P.lfoT.p, v * 0.45); }
+        else if (k === "cho") { va(P.choS.gain, 1 - v * 0.35); va(P.choE.gain, v * 0.75); }
+        else if (k === "pha") { va(P.phaS.gain, 1 - v * 0.4); va(P.phaE.gain, v * 0.6); }
+        else if (k === "echo") va(P.echo.gain, v);
+        else if (k === "rev") va(P.rev.gain, v * 1.1);
+      }
+      function affiche(c, k) { var f = refs[c][k], v = Math.round(vif[c][k]); f.inp.value = v; f.val.textContent = v; }
+      function plus(c, k, max) { return Math.pow(vif[c][k] / 100, 2) * max; } // secondes ajoutées à l'attaque ou au relâchement
+      function relire() { // reprend les réglages enregistrés
+        rampes = []; SYN.forEach(function (q) { ["n", "m"].forEach(function (c) { vif[c][q.k] = state.synth[c][q.k]; affiche(c, q.k); poser(c, q.k, 0.2); }); }); bleus();
+      }
+      /* Évolution automatique : chaque partie a ses propres mouvements. Elle s'éloigne des réglages du visiteur, puis y revient. */
+      var ECARTS = { // [écart le plus petit, le plus grand], autour du réglage ; volume, attaque et relâchement restent au visiteur
+        n: { cut: [-45, -12], res: [10, 40], vit: [-20, 25], lfo: [15, 50], trem: [15, 45], sat: [10, 35], cho: [-20, 50], pha: [20, 65], echo: [10, 35], rev: [-20, 35] },
+        m: { cut: [-38, -8], res: [10, 45], vit: [-20, 25], lfo: [15, 55], trem: [15, 50], sat: [10, 40], cho: [15, 55], pha: [20, 60], echo: [-15, 40], rev: [-25, 35] } };
+      var ELAN = [0.5, 0.75, 1, 1.25, 1.25, 0.6]; // amplitude selon l'étape du voyage
+      var rampes = [], prochain = { n: 0, m: 0 };
+      function evoluer(mesure) {
+        if (!ui("evo").checked) return;
+        ["n", "m"].forEach(function (c) {
+          if (mesure < prochain[c]) return;
+          var libres = Object.keys(ECARTS[c]).filter(function (k) { return !tenu[c][k] && !rampes.some(function (r) { return r.c === c && r.k === k; }); });
+          var loin = libres.filter(function (k) { return Math.abs(vif[c][k] - state.synth[c][k]) > 2; }), nb = 1 + Math.floor(Math.random() * 2);
+          for (var i = 0; i < nb && libres.length; i++) {
+            var retour = loin.length > 4 || (loin.length && Math.random() < 0.4), l = retour ? loin : libres, k = l[Math.floor(Math.random() * l.length)], b = state.synth[c][k];
+            if (!retour) {
+              var e = ECARTS[c][k], f = Number(ui("evo-force").value) * (V && V.etape >= 0 ? ELAN[V.etape] : 1);
+              b = Math.max(k === "cut" ? 30 : 0, Math.min(k === "res" ? 60 : k === "echo" ? 75 : 95, b + (e[0] + Math.random() * (e[1] - e[0])) * f));
+            }
+            [libres, loin].forEach(function (x) { var j = x.indexOf(k); if (j >= 0) x.splice(j, 1); });
+            rampes.push({ c: c, k: k, a: vif[c][k], b: b, t0: ctx.currentTime, d: 6 + Math.random() * 14 });
+          }
+          prochain[c] = mesure + Math.max(2, Math.round((5 + Math.random() * 9) / (240 / state.bpm)));
+        });
+        bleus();
+      }
+      function glisser() {
+        if (!rampes.length) return;
+        var t = ctx.currentTime, avant = rampes.length;
+        rampes = rampes.filter(function (r) {
+          var x = Math.min(1, (t - r.t0) / r.d); vif[r.c][r.k] = r.a + (r.b - r.a) * (x * x * (3 - 2 * x));
+          poser(r.c, r.k, 0.1); affiche(r.c, r.k); return x < 1;
+        });
+        if (rampes.length !== avant) bleus();
+      }
+      function bleus() { ["n", "m"].forEach(function (c) { SYN.forEach(function (q) { refs[c][q.k].row.classList.toggle("is-pil", rampes.some(function (r) { return r.c === c && r.k === q.k; })); }); }); }
+      [["n", "Nappe", "accords et basse"], ["m", "Mélodie", "notes et arpèges"]].forEach(function (x) {
+        var c = x[0], bloc = el("div", "csbr-syn-c"), h = el("h4", null, x[1] + " "); h.appendChild(el("small", null, x[2])); bloc.appendChild(h);
+        SYN.forEach(function (q) {
+          var row = el("label", "csbr-p"), inp = el("input"), lab = el("span"), val = el("b"); row.title = q.h + ". Double-clic : valeur de départ.";
+          inp.type = "range"; inp.min = 0; inp.max = 100; inp.step = 1; inp.setAttribute("aria-label", x[1] + " : " + q.l);
+          lab.appendChild(document.createTextNode(q.l + " ")); lab.appendChild(val); row.appendChild(inp); row.appendChild(lab); bloc.appendChild(row);
+          refs[c][q.k] = { inp: inp, val: val, row: row }; affiche(c, q.k);
+          function regle(v, garde) { tenu[c][q.k] = garde; rampes = rampes.filter(function (r) { return r.c !== c || r.k !== q.k; }); state.synth[c][q.k] = vif[c][q.k] = v; affiche(c, q.k); poser(c, q.k); bleus(); save(); }
+          inp.oninput = function () { regle(Number(inp.value), true); };
+          inp.ondblclick = function () { regle(q["d" + c], false); };
+        });
+        ui("syn").appendChild(bloc);
+      });
+      ui("syn-zero").onclick = function () { tenu = { n: {}, m: {} }; SYN.forEach(function (q) { ["n", "m"].forEach(function (c) { state.synth[c][q.k] = q["d" + c]; }); }); relire(); save(); };
+      ui("evo").onchange = function () { tenu = { n: {}, m: {} }; if (!this.checked) relire(); };
       /* Joue une note MIDI. Sans durée, elle tient jusqu'à l'appel de la fonction rendue. */
-      function note(nom, m, t, duree, vel, vers0) {
-        var I = INST[nom], f = 440 * Math.pow(2, (m - 69) / 12), g = ctx.createGain(), osc = [], p = I.v * vel;
-        g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(p, t + I.a);
+      function note(nom, m, t, duree, vel, c, voy) { // c : partie, voy : passe par la lumière du voyage
+        var I = INST[nom], f = 440 * Math.pow(2, (m - 69) / 12), g = ctx.createGain(), osc = [], p = I.v * vel, at = I.a + plus(c, "att", 1.5), re = I.r + plus(c, "rel", 0.8);
+        g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(p, t + at);
         var tau = I.d * Math.pow(2, (60 - m) / 24); // les graves résonnent plus longtemps
-        if (I.d) g.gain.setTargetAtTime(0, t + I.a, tau);
-        g.connect(vers0 || sortie);
+        if (I.d) g.gain.setTargetAtTime(0, t + at, tau);
+        g.connect(voy ? parts[c].lum : parts[c].in);
         function o(type, r, niv, vers, det) {
           var x = ctx.createOscillator(), y = ctx.createGain(); x.type = type; x.frequency.value = f * r; if (det) x.detune.value = det;
           y.gain.value = niv; x.connect(y); y.connect(vers || g); osc.push(x); return y.gain;
@@ -1164,13 +1315,13 @@ html,body{margin:0;padding:0;background:transparent}
         var s = { fini: false };
         s.stop = function (q) {
           if (s.fini) return; s.fini = true;
-          q = Math.max(q, t + I.a); g.gain.setTargetAtTime(0, q, I.r);
-          osc.forEach(function (x) { x.stop(q + I.r * 8); });
+          q = Math.max(q, t + at); g.gain.setTargetAtTime(0, q, re);
+          osc.forEach(function (x) { x.stop(q + re * 8); });
         };
         osc[0].onended = function () { g.disconnect(); sons = sons.filter(function (x) { return x !== s; }); };
         s.coupe = function () { g.gain.cancelScheduledValues(0); g.gain.setTargetAtTime(0, ctx.currentTime, 0.02); osc.forEach(function (x) { try { x.stop(ctx.currentTime + 0.2); } catch (e) {} }); };
         sons.push(s);
-        if (duree != null) s.stop(t + duree); else if (I.d) osc.forEach(function (x) { x.stop(t + tau * 9); });
+        if (duree != null) s.stop(t + duree); else if (I.d) osc.forEach(function (x) { x.stop(t + at + tau * 9); });
         return s;
       }
       /* Renversement le plus proche de l'accord précédent : les doigts bougent le moins possible. */
@@ -1206,12 +1357,12 @@ html,body{margin:0;padding:0;background:transparent}
         if (auto && playing) { suiv = k; marquer(); dire("« " + nomAccord(k) + " » arrive au prochain temps."); return; }
         lacher(id); voix = voicing(k);
         var t = ctx.currentTime + 0.005, v = voix.map(function (n) { return n + octave(); });
-        tenues[id] = v.map(function (n, i) { return note(ui("inst").value, n, t + i * 0.008, null, 0.75); });
-        tenues[id].push(note(ui("inst").value, basse(k), t, null, 0.8)); tenues[id].el = pads[k]; pads[k].classList.add("is-on"); eclaire(v, t, 0.3);
+        tenues[id] = v.map(function (n, i) { return note(ui("inst").value, n, t + i * 0.008, null, 0.75, "n"); });
+        tenues[id].push(note(ui("inst").value, basse(k), t, null, 0.8, "n")); tenues[id].el = pads[k]; pads[k].classList.add("is-on"); eclaire(v, t, 0.3);
       }
       function toucher(i, id) {
         if (!pret()) return; ctx.resume(); lacher(id);
-        tenues[id] = [note(ui("inst").value, 60 + i + octave(), ctx.currentTime + 0.005, null, 1)]; tenues[id].el = touches[i].el; touches[i].el.classList.add("is-on");
+        tenues[id] = [note(ui("inst").value, 60 + i + octave(), ctx.currentTime + 0.005, null, 1, "m")]; tenues[id].el = touches[i].el; touches[i].el.classList.add("is-on");
       }
       function lacher(id) { var l = tenues[id]; if (!l) return; delete tenues[id]; l.forEach(function (s) { s.stop(ctx.currentTime); }); l.el.classList.remove("is-on"); marquer(); }
       var selon = function () { var b = state.bpm; return b < 75 ? "film" : b < 95 ? "ballade" : b < 115 ? "funk" : b < 121 ? "disco" : b < 129 ? "house" : b < 146 ? "techno" : "nappe"; };
@@ -1228,26 +1379,18 @@ html,body{margin:0;padding:0;background:transparent}
         { nom: "Sommet", f: 0.74, cut: 5200, acc: 7, arp: 1, mel: 1, bat: "cptbsx", haut: 1 },
         { nom: "Apesanteur", f: 0.86, cut: 1500, acc: 14, arp: 0, mel: 0.6, bat: "", haut: 0.7 },
         { nom: "Retour", f: 1, cut: 800, acc: 12, arp: 0.35, mel: 0.3, bat: "c", haut: 0 }];
-      var V = null, large = null, lum = null;
-      function espace() { // filtre commun, écho long et grande réverbération
-        if (large) return;
-        large = ctx.createGain(); lum = ctx.createBiquadFilter(); lum.type = "lowpass"; lum.frequency.value = 500; lum.Q.value = 0.4; large.connect(lum); lum.connect(sortie);
-        var n = Math.floor(ctx.sampleRate * 6), ir = ctx.createBuffer(2, n, ctx.sampleRate), c = ctx.createConvolver(), g = ctx.createGain();
-        for (var k = 0; k < 2; k++) { var d = ir.getChannelData(k), bas = 0; for (var i = 0; i < n; i++) { bas += ((Math.random() * 2 - 1) - bas) * (0.6 - 0.5 * i / n); d[i] = bas * Math.pow(1 - i / n, 2.5); } }
-        c.buffer = ir; g.gain.value = 0.55; lum.connect(c); c.connect(g); g.connect(sortie);
-        var e = ctx.createGain(); e.gain.value = 0.3; lum.connect(e); e.connect(busP.dly);
-      }
+      var V = null;
       /* Une note de nappe : deux sons légèrement désaccordés, à gauche et à droite, qui montent et s'éteignent lentement. */
       function souffle(m, t, vel, grave) {
-        var f = 440 * Math.pow(2, (m - 69) / 12), g = ctx.createGain(), osc = [], a = grave ? 1.2 : 2.6;
-        g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vel, t + a); g.connect(large);
+        var f = 440 * Math.pow(2, (m - 69) / 12), g = ctx.createGain(), osc = [], a = (grave ? 1.2 : 2.6) + plus("n", "att", 1.5), re = 1.3 + plus("n", "rel", 0.8);
+        g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vel, t + a); g.connect(parts.n.lum);
         (grave ? [["sine", 0, 0, 1], ["triangle", 3, 0, 0.35]] : [["sawtooth", -8, -0.7, 0.5], ["sawtooth", 7, 0.7, 0.5], ["triangle", 0, 0, 0.7]]).forEach(function (q) {
           var x = ctx.createOscillator(), y = ctx.createGain(), dest = g; x.type = q[0]; x.frequency.value = f; x.detune.value = q[1] + Math.random() * 3; y.gain.value = q[3];
           if (q[2] && ctx.createStereoPanner) { var p = ctx.createStereoPanner(); p.pan.value = q[2]; p.connect(g); dest = p; }
           x.connect(y); y.connect(dest); x.start(t); osc.push(x);
         });
         var s = { fini: false };
-        s.stop = function (q) { if (s.fini) return; s.fini = true; q = Math.max(q, t + a); g.gain.setTargetAtTime(0, q, 1.3); osc.forEach(function (x) { x.stop(q + 8); }); };
+        s.stop = function (q) { if (s.fini) return; s.fini = true; q = Math.max(q, t + a); g.gain.setTargetAtTime(0, q, re); osc.forEach(function (x) { x.stop(q + re * 6.2); }); };
         s.coupe = function () { g.gain.cancelScheduledValues(0); g.gain.setTargetAtTime(0, ctx.currentTime, 0.05); osc.forEach(function (x) { try { x.stop(ctx.currentTime + 0.4); } catch (e) {} }); };
         osc[0].onended = function () { g.disconnect(); sons = sons.filter(function (x) { return x !== s; }); };
         sons.push(s); return s;
@@ -1276,7 +1419,7 @@ html,body{margin:0;padding:0;background:transparent}
         return m.map(function (x, i) { return i === m.length - 1 ? [x[0], x[1] + 2] : x; });
       }
       function voyage(t, mesure, pos) {
-        espace(); var s = 60 / state.bpm / 4, tard = Math.max(0, (t - ctx.currentTime) * 1000);
+        var s = 60 / state.bpm / 4, tard = Math.max(0, (t - ctx.currentTime) * 1000);
         if (!V) { V = { debut: mesure, total: Math.max(24, mesures(Number(ui("voyage").value) * 60)), etape: -1, nappe: [], passes: [], motif: motif(), phrase: null, change: mesure, pasArp: 0 }; }
         var m = mesure - V.debut;
         if (pos === 0 && m >= V.total) { // nouveau voyage, une quinte plus loin : une seule note de la gamme change
@@ -1285,7 +1428,7 @@ html,body{margin:0;padding:0;background:transparent}
         }
         if (pos === 0 && (V.etape < 0 || m % 2 === 0)) {
           var f = m / V.total, e = 0; while (e < ETAPES.length - 1 && f >= ETAPES[e].f) e++;
-          if (e !== V.etape) { V.etape = e; lum.frequency.cancelScheduledValues(t); lum.frequency.setTargetAtTime(ETAPES[e].cut, t, V.total * 16 * s * 0.05); if (e === 2 || e === 4) V.motif = motif(); }
+          if (e !== V.etape) { V.etape = e; ["n", "m"].forEach(function (c) { var f = parts[c].lum.frequency; f.cancelScheduledValues(t); f.setTargetAtTime(ETAPES[e].cut, t, V.total * 16 * s * 0.05); }); if (e === 2 || e === 4) V.motif = motif(); }
         }
         var E = ETAPES[Math.max(0, V.etape)], nouveau = false;
         if (pos % 4 === 0 && suiv !== null) { V.passes = V.passes.concat(cour).slice(-3); cour = suiv; suiv = null; nouveau = true; }
@@ -1303,16 +1446,19 @@ html,body{margin:0;padding:0;background:transparent}
         // Arpège : 3, 5, 6 ou 7 notes sur une mesure à 16 pas, donc il se décale sans cesse ; sa force respire sur huit mesures.
         if (E.arp && pos % 2 === 0) {
           var vague = 0.5 + 0.5 * Math.sin(2 * Math.PI * (m * 16 + pos) / 128), k = V.ordre[V.pasArp++ % V.ordre.length];
-          if (Math.random() < E.arp * (0.45 + 0.55 * vague)) { var na = voix[k % 4] + 12 * (k > 3 ? 2 : 1); note("vibra", na, t + Math.random() * 0.012, 3 * s, 0.1 + 0.24 * vague * E.arp, large); eclaire([na], t, s); }
+          if (Math.random() < E.arp * (0.45 + 0.55 * vague)) { var na = voix[k % 4] + 12 * (k > 3 ? 2 : 1); note("vibra", na, t + Math.random() * 0.012, 3 * s, 1.5 * (0.1 + 0.24 * vague * E.arp), "m", true); eclaire([na], t, s); }
         }
         // Mélodie : une phrase de deux mesures, puis du silence.
         var q = (m % 2) * 16 + pos;
         if (q === 0) { V.phrase = Math.random() < E.mel * 0.75 ? V.motif : null; if (Math.random() < 0.7) V.motif = variation(V.motif); if (V.motif.length < 3 || V.motif.some(function (x) { return x[1] > 13; })) V.motif = motif(); }
-        if (V.phrase) V.phrase.forEach(function (x, i) { if (x[0] !== q) return; var n = degre(x[1]) + octave(), der = i === V.phrase.length - 1; note(ui("inst").value, n, t + Math.random() * 0.02, (der ? 12 : 5) * s, 0.45 + 0.25 * E.mel * Math.random() + (der ? 0.1 : 0), large); eclaire([n], t, 4 * s); });
+        if (V.phrase) V.phrase.forEach(function (x, i) { if (x[0] !== q) return; var n = degre(x[1]) + octave(), der = i === V.phrase.length - 1; note(ui("inst").value, n, t + Math.random() * 0.02, (der ? 12 : 5) * s, 1.5 * (0.45 + 0.25 * E.mel * Math.random() + (der ? 0.1 : 0)), "m", true); eclaire([n], t, 4 * s); });
       }
       /* Appelé par le séquenceur à chaque double croche. */
       function pas(t, mesure, pos) {
         if (!auto || !sortie) return;
+        var v = ui("jeu").value === "voyage";
+        if (v !== grande) { grande = v; longue.gain.setTargetAtTime(v ? 1 : 0, t, 0.5); }
+        if (pos === 0) evoluer(mesure);
         if (ui("jeu").value === "voyage") { voyage(t, mesure, pos); return; }
         var change = false;
         if (pos % 4 === 0 && suiv !== null) { cour = suiv; suiv = null; depuis = mesure; change = true; }
@@ -1324,18 +1470,18 @@ html,body{margin:0;padding:0;background:transparent}
         // Variations : des notes manquent, d'autres s'ajoutent, et la quatrième mesure se termine autrement.
         var fin4 = mesure % 4 === 3 && pos >= 8, saute = pos && !long && Math.random() < (fin4 ? 0.35 : 0.14), bonus = !long && pos % 2 === 0 && !on(J.a) && Math.random() < (fin4 ? 0.3 : 0.07);
         if (change || (pos === 0 && mesure % 4 === 0)) sens = [[0, 1, 2, 3, 2, 1], [0, 2, 1, 3], [3, 2, 1, 0, 1], [0, 1, 3, 2, 3], [0, 3, 1, 2, 3, 2, 1]][Math.floor(Math.random() * 5)];
-        if (bonus && voix) { var nb = voix[Math.floor(Math.random() * 4)] + 12 + o; note(inst, nb, t, 2 * s, 0.4); eclaire([nb], t, 2 * s); }
+        if (bonus && voix) { var nb = voix[Math.floor(Math.random() * 4)] + 12 + o; note(inst, nb, t, 2 * s, 0.4, "m"); eclaire([nb], t, 2 * s); }
         if ((on(J.a) && !saute) || (change && pos && long)) { // un accord tenu change aussi en cours de mesure
           if (long) sons.forEach(function (x) { if (x.nappe && x.fin > t) x.court(t); });
-          voix.forEach(function (n, i) { var x = note(inst, n + o, t + i * 0.006, long ? null : reste * s, pos % 8 ? 0.55 : 0.7); if (long) { x.nappe = true; x.fin = t + reste * s; x.court = x.stop; x.minuteur = setTimeout(function () { x.stop(Math.max(ctx.currentTime, x.fin)); }, Math.max(0, (x.fin - ctx.currentTime - 0.15) * 1000)); } });
+          voix.forEach(function (n, i) { var x = note(inst, n + o, t + i * 0.006, long ? null : reste * s, pos % 8 ? 0.55 : 0.7, "n"); if (long) { x.nappe = true; x.fin = t + reste * s; x.court = x.stop; x.minuteur = setTimeout(function () { x.stop(Math.max(ctx.currentTime, x.fin)); }, Math.max(0, (x.fin - ctx.currentTime - 0.15) * 1000)); } });
           eclaire(voix, t, reste * s);
         }
-        if (on(J.n) && !saute) { var ordre = sens, i = ordre[(long ? pos : pos / 2) % ordre.length], n = voix[i] + o + (long ? 0 : 12 * (pos >= 8 ? 1 : 0)); note(inst, n, t, (long ? 0.8 : J.d) * s, long ? 0.35 : 0.7); eclaire([n], t, s); }
-        var b = on(J.b); if (b || (change && pos && long)) note(inst, basse(cour) + (b === "o" ? 12 : 0), t, (long ? Math.min(7.5, reste) : J.a && J.d < 3 ? 1.6 : 7) * s, 0.8);
+        if (on(J.n) && !saute) { var ordre = sens, i = ordre[(long ? pos : pos / 2) % ordre.length], n = voix[i] + o + (long ? 0 : 12 * (pos >= 8 ? 1 : 0)); note(inst, n, t, (long ? 0.8 : J.d) * s, long ? 0.35 : 0.7, "m"); eclaire([n], t, s); }
+        var b = on(J.b); if (b || (change && pos && long)) note(inst, basse(cour) + (b === "o" ? 12 : 0), t, (long ? Math.min(7.5, reste) : J.a && J.d < 3 ? 1.6 : 7) * s, 0.8, "n");
       }
       function silence() { sons.slice().forEach(function (s) { s.coupe(); }); sons = []; V = null; Object.keys(tenues).forEach(lacher); if (auto) basculer(); }
       function basculer() {
-        if (!auto) { if (!pret()) return; ctx.resume(); auto = true; depuis = null; suiv = null; V = null; if (!playing) start(); } else { auto = false; suiv = null; relacher(ctx.currentTime); V = null; dire("Accords magiques : jouez-les dans n'importe quel ordre, ils vont toujours ensemble."); }
+        if (!auto) { if (!pret()) return; ctx.resume(); auto = true; depuis = null; suiv = null; V = null; if (!playing) start(); } else { auto = false; suiv = null; relacher(ctx.currentTime); V = null; prochain = { n: 0, m: 0 }; relire(); dire("Accords magiques : jouez-les dans n'importe quel ordre, ils vont toujours ensemble."); }
         var b = ui("auto"); b.textContent = auto ? "■ Arrêter le piano automatique" : "♫ Lancer le piano automatique"; b.classList.toggle("is-on", auto); b.setAttribute("aria-pressed", String(auto)); marquer();
       }
       // --- Interface
@@ -1368,7 +1514,7 @@ html,body{margin:0;padding:0;background:transparent}
       document.addEventListener("keyup", function (e) { lacher(e.code); });
       window.addEventListener("blur", function () { Object.keys(tenues).forEach(lacher); });
       return {
-        pas: pas, silence: silence, couvre: function (t) { 
+        pas: pas, silence: silence, glisser: glisser, relire: relire, couvre: function (t) { 
           if (!auto) return false;
           if (V && V.etape >= 0 && ui("resp").checked && ETAPES[V.etape].bat.indexOf(VOICES[t.voice].g) < 0) return true;
           return ui("place").checked && /^(bass|acid|pluck|stab|bell|blip)$/.test(t.voice);
@@ -1776,6 +1922,8 @@ html,body{margin:0;padding:0;background:transparent}
          volume;80
          volume rythme;80
          volume piano;60
+         effets nappe;vol=60 att=0 …
+         effets melodie;vol=60 att=0 …
          voie;son;muet;solo;pas;fx3;fx2;…;vol
          1;kick;0;0;X...x...X...x.x.;0;0;…;80
        Colonne « pas » : X = accentué, x = actif, . = éteint (16 caractères).
@@ -1783,8 +1931,10 @@ html,body{margin:0;padding:0;background:transparent}
        prend sa valeur par défaut. */
     var lastIgnored = 0;
     var CSV_HEAD =["voie", "son", "muet", "solo", "pas"].concat(PARAMS.map(function (q) { return q.k; }));
+    function synTexte(c) { return SYN.map(function (q) { return q.k + "=" + state.synth[c][q.k]; }).join(" "); }
     function toCSV() {
-      var L = ["boite-a-rythme;1", "tempo;" + state.bpm, "volume;" + state.master, "volume rythme;" + state.rythme, "volume piano;" + state.piano, CSV_HEAD.join(";")];
+      var L = ["boite-a-rythme;1", "tempo;" + state.bpm, "volume;" + state.master, "volume rythme;" + state.rythme, "volume piano;" + state.piano,
+        "effets nappe;" + synTexte("n"), "effets melodie;" + synTexte("m"), CSV_HEAD.join(";")];
       tracks.forEach(function (t, i) {
         var pas = t.steps.map(function (s) { return s === 2 ? "X" : s === 1 ? "x" : "."; }).join("");
         L.push([i + 1, t.voice, t.mute ? 1 : 0, t.solo ? 1 : 0, pas].concat(PARAMS.map(function (q) { return t.p[q.k]; })).join(";"));
@@ -1821,6 +1971,10 @@ html,body{margin:0;padding:0;background:transparent}
         if (k === "volume") o.master = c[1];
         if (k === "volume rythme") o.rythme = c[1];
         if (k === "volume piano") o.piano = c[1];
+        if (k === "effets nappe" || k === "effets melodie") {
+          o.synth = o.synth || {}; var e = o.synth[k === "effets nappe" ? "n" : "m"] = {};
+          String(c[1] || "").split(" ").forEach(function (x) { x = x.split("="); e[x[0]] = x[1]; });
+        }
       });
       var head = splitLine(lines[hi], sep).map(function (h) { return h.toLowerCase(); });
       lines.slice(hi + 1).forEach(function (l) {
@@ -2094,7 +2248,7 @@ html,body{margin:0;padding:0;background:transparent}
 
     /* ---------- Démarrage ---------- */
     var saved = load();
-    if (saved) { tracks = saved.tracks; state.bpm = saved.bpm; state.master = saved.master; state.rythme = saved.rythme; state.piano = saved.piano; }
+    if (saved) { tracks = saved.tracks; state.bpm = saved.bpm; state.master = saved.master; state.rythme = saved.rythme; state.piano = saved.piano; state.synth = saved.synth; piano.relire(); }
     else tracks = demo();
     syncGlobals(); renderAll();
   }
